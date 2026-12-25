@@ -1,0 +1,2521 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AssisteAI — Seu catálogo de filmes</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      background-color: #090b10;
+      color: #e6ebf2;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    }
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: #090b10; }
+    ::-webkit-scrollbar-thumb { background: #1e2532; border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #2c3649; }
+
+    .poster-alien {
+      background:
+        radial-gradient(circle at 75% 22%, rgba(20, 184, 166, 0.24), transparent 46%),
+        radial-gradient(circle at 20% 80%, rgba(15, 118, 110, 0.18), transparent 50%),
+        linear-gradient(155deg, #060e0e 0%, #0a1718 48%, #06090c 100%);
+    }
+    .poster-enigma {
+      background:
+        radial-gradient(circle at 78% 20%, rgba(56, 189, 248, 0.25), transparent 46%),
+        radial-gradient(circle at 18% 82%, rgba(2, 132, 199, 0.2), transparent 52%),
+        linear-gradient(155deg, #060c14 0%, #0b1929 48%, #07090f 100%);
+    }
+    .poster-armor {
+      background:
+        radial-gradient(circle at 72% 24%, rgba(245, 158, 11, 0.28), transparent 44%),
+        radial-gradient(circle at 22% 78%, rgba(220, 38, 38, 0.26), transparent 52%),
+        linear-gradient(155deg, #1b0606 0%, #450a0a 52%, #0c0606 100%);
+    }
+    .poster-default {
+      background:
+        radial-gradient(circle at 80% 18%, rgba(56, 189, 248, 0.18), transparent 48%),
+        linear-gradient(160deg, #111724 0%, #0c1018 100%);
+    }
+    .poster-pobreflix {
+      background:
+        radial-gradient(circle at 78% 22%, rgba(168, 85, 247, 0.22), transparent 48%),
+        radial-gradient(circle at 20% 80%, rgba(236, 72, 153, 0.18), transparent 52%),
+        linear-gradient(155deg, #0f0817 0%, #1a0b2e 50%, #0a0610 100%);
+    }
+    .card-hover {
+      transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+    }
+    .card-hover:hover {
+      transform: translateY(-2px);
+      border-color: rgba(255, 255, 255, 0.18);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45);
+    }
+    .spinner {
+      width: 16px; height: 16px;
+      border: 2px solid rgba(255,255,255,0.2);
+      border-top-color: #38bdf8;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      display: inline-block;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    /* Player minimalista estilo TV */
+    #playerShell:fullscreen {
+      border-radius: 0;
+      border: none;
+      max-width: none;
+      width: 100vw;
+      height: 100vh;
+    }
+    #playerShell:fullscreen #videoEl {
+      width: 100%;
+      height: 100%;
+    }
+    .vp-controls-hidden {
+      opacity: 0 !important;
+      pointer-events: none !important;
+    }
+    .vp-progress-track {
+      height: 5px;
+      background: rgba(255, 255, 255, 0.24);
+      border-radius: 999px;
+      position: relative;
+      transition: height 0.14s ease;
+    }
+    .vp-progress-wrap:hover .vp-progress-track,
+    .vp-progress-wrap.dragging .vp-progress-track {
+      height: 8px;
+    }
+    .vp-progress-fill {
+      background: #3b82f6;
+      height: 100%;
+      border-radius: 999px;
+      position: relative;
+    }
+    .vp-progress-buffer {
+      background: rgba(255, 255, 255, 0.32);
+      height: 100%;
+      border-radius: 999px;
+      position: absolute;
+      left: 0;
+      top: 0;
+    }
+    .vp-progress-thumb {
+      width: 14px;
+      height: 14px;
+      border-radius: 999px;
+      background: #3b82f6;
+      border: 2px solid #ffffff;
+      position: absolute;
+      right: -7px;
+      top: 50%;
+      transform: translateY(-50%) scale(0);
+      transition: transform 0.14s ease;
+    }
+    .vp-progress-wrap:hover .vp-progress-thumb,
+    .vp-progress-wrap.dragging .vp-progress-thumb {
+      transform: translateY(-50%) scale(1);
+    }
+    .vp-icon-btn {
+      color: #ffffff;
+      padding: 6px;
+      border-radius: 10px;
+      transition: background 0.15s ease, transform 0.1s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .vp-icon-btn:hover,
+    .vp-icon-btn:focus-visible {
+      background: rgba(255, 255, 255, 0.14);
+      outline: none;
+    }
+    .vp-icon-btn:active { transform: scale(0.92); }
+    .vp-vol-slider {
+      width: 0;
+      opacity: 0;
+      overflow: hidden;
+      transition: width 0.18s ease, opacity 0.18s ease;
+    }
+    .vp-vol-wrap:hover .vp-vol-slider,
+    .vp-vol-wrap:focus-within .vp-vol-slider {
+      width: 76px;
+      opacity: 1;
+      margin-left: 4px;
+    }
+    #tvQrCanvas img, #tvQrCanvas canvas {
+      display: block;
+      margin: 0 auto;
+    }
+    /* Foco visível para controle remoto da TV */
+    button:focus-visible, a:focus-visible, input:focus-visible {
+      outline: 2px solid #38bdf8;
+      outline-offset: 2px;
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-sky-500/30 selection:text-sky-100">
+
+  <!-- ==================== VIEW: HOME ==================== -->
+  <div id="homeView" class="min-h-screen flex flex-col">
+    <header class="sticky top-0 z-30 border-b border-white/10 bg-[#090b10]/85 backdrop-blur-md">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+        <a href="#/" class="flex items-center gap-2.5 shrink-0 group">
+          <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-sky-400 to-emerald-400 flex items-center justify-center shadow-lg shadow-sky-500/15">
+            <svg class="w-4 h-4 text-[#071014]" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M8 5.14v13.72a1 1 0 0 0 1.5.86l11-6.86a1 1 0 0 0 0-1.72l-11-6.86a1 1 0 0 0-1.5.86z"/>
+            </svg>
+          </div>
+          <span class="text-base sm:text-lg font-semibold tracking-tight text-white">AssisteAI</span>
+        </a>
+
+        <div class="hidden sm:block flex-1 max-w-sm mx-4">
+          <div class="relative">
+            <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>
+            </svg>
+            <input
+              id="searchInput"
+              type="search"
+              placeholder="Buscar no catálogo e no Pobreflix..."
+              class="w-full bg-white/[0.05] border border-white/10 rounded-xl pl-9 pr-3 py-2 text-sm text-slate-100 placeholder-slate-400 outline-none focus:border-sky-400/50 focus:bg-white/[0.07] transition"
+            />
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2.5 shrink-0">
+          <div id="tvConnectedBadgeHome" class="hidden items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/35 text-xs font-medium text-emerald-200 max-w-[240px]">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 shrink-0"></span>
+            <span id="tvConnectedTextHome" class="truncate">Conectado Como</span>
+            <button id="tvDisconnectBtnHome" type="button" title="Desconectar celular" class="ml-0.5 text-emerald-200/75 hover:text-white transition" aria-label="Desconectar">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18M6 6l12 12"/></svg>
+            </button>
+          </div>
+          <div id="serverBadge" class="hidden md:flex items-center gap-2 px-2.5 py-1 rounded-full bg-white/[0.04] border border-white/10 text-xs text-slate-300">
+            <span id="serverDot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+            <span id="serverLabel">Conectando...</span>
+          </div>
+          <button
+            id="openAddModalBtn"
+            type="button"
+            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-[#06121a] font-semibold text-xs sm:text-sm transition shadow-lg shadow-sky-500/15"
+          >
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+              <path d="M12 5v14M5 12h14"/>
+            </svg>
+            <span>Adicionar filme</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="sm:hidden px-4 pb-3">
+        <div class="relative">
+          <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>
+          </svg>
+          <input
+            id="searchInputMobile"
+            type="search"
+            placeholder="Buscar no catálogo e no Pobreflix..."
+            class="w-full bg-white/[0.05] border border-white/10 rounded-xl pl-9 pr-3 py-2 text-sm text-slate-100 placeholder-slate-400 outline-none focus:border-sky-400/50 transition"
+          />
+        </div>
+      </div>
+    </header>
+
+    <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-7 space-y-9">
+      <div class="flex md:hidden items-center justify-between text-xs text-slate-400 -mt-3">
+        <div class="inline-flex items-center gap-2">
+          <span id="serverDotMobile" class="w-2 h-2 rounded-full bg-amber-400"></span>
+          <span id="serverLabelMobile">Conectando...</span>
+        </div>
+      </div>
+
+      <!-- Continuar assistindo -->
+      <section id="continueSection" class="hidden space-y-3.5">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-semibold uppercase tracking-wider text-slate-300">Continuar assistindo</h2>
+        </div>
+        <div id="continueList" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+      </section>
+
+      <!-- Em destaque no Pobreflix (catálogo automático) -->
+      <section id="destaqueSection" class="hidden space-y-4">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-semibold uppercase tracking-wider text-slate-300">
+            Em destaque no Pobreflix
+            <span id="destaqueLoader" class="ml-2 align-middle"><span class="spinner"></span></span>
+          </h2>
+          <span id="destaqueCount" class="text-xs text-slate-400"></span>
+        </div>
+        <div id="destaqueList" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-4"></div>
+      </section>
+
+      <!-- Resultados do Pobreflix (busca remota) -->
+      <section id="pobreflixSection" class="hidden space-y-4">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-semibold uppercase tracking-wider text-slate-300">
+            Resultados do Pobreflix
+            <span id="pobreflixLoader" class="hidden ml-2 align-middle"><span class="spinner"></span></span>
+          </h2>
+          <span id="pobreflixCount" class="text-xs text-slate-400"></span>
+        </div>
+        <div id="pobreflixList" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5"></div>
+      </section>
+
+      <!-- Catálogo local -->
+      <section class="space-y-4">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-semibold uppercase tracking-wider text-slate-300">Meu catálogo</h2>
+          <span id="catalogCount" class="text-xs text-slate-400"></span>
+        </div>
+
+        <div id="catalogGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5"></div>
+
+        <div id="emptyState" class="hidden py-16 text-center rounded-2xl border border-dashed border-white/10 bg-white/[0.02]">
+          <p class="text-slate-300 font-medium">Nenhum filme encontrado</p>
+          <p class="text-sm text-slate-500 mt-1">Tente outro termo ou adicione um novo filme ao catálogo.</p>
+        </div>
+      </section>
+    </main>
+
+    <!-- QR Code flutuante no lado esquerdo para conectar celular à TV -->
+    <aside id="tvQrCard" class="hidden md:flex flex-col items-center gap-2.5 fixed left-4 bottom-5 z-40 w-[184px] p-3.5 rounded-2xl bg-[#10141c]/95 border border-white/15 backdrop-blur-md shadow-2xl shadow-black/70">
+      <div class="w-full flex items-center justify-between gap-2">
+        <span class="text-[11px] font-semibold uppercase tracking-wider text-sky-300">Controle TV</span>
+        <button id="tvQrHideBtn" type="button" title="Minimizar QR Code" class="text-slate-400 hover:text-white transition" aria-label="Minimizar">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div id="tvQrCanvas" class="bg-white p-2 rounded-xl shadow-inner"></div>
+      <p class="text-[11px] text-slate-300 text-center leading-snug">
+        Escaneie com o celular para escolher filmes na TV
+      </p>
+    </aside>
+
+    <button id="tvQrShowBtn" type="button" class="hidden fixed left-4 bottom-5 z-40 items-center gap-2 px-3.5 py-2.5 rounded-full bg-[#10141c]/95 border border-white/15 text-xs font-medium text-sky-200 hover:bg-[#182030] shadow-xl transition">
+      <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3zM20 14v3M14 20h6"/></svg>
+      <span>QR Celular</span>
+    </button>
+
+    <!-- Botão subir ao topo -->
+    <button id="scrollTopBtn" type="button" title="Subir para o topo" aria-label="Subir para o topo"
+      class="opacity-0 pointer-events-none fixed right-5 bottom-5 z-40 w-12 h-12 rounded-full bg-sky-500 hover:bg-sky-400 text-[#06121a] shadow-xl shadow-sky-500/25 flex items-center justify-center transition-all duration-200">
+      <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M18 15l-6-6-6 6"/>
+      </svg>
+    </button>
+  </div>
+
+  <!-- ==================== VIEW: PLAYER ==================== -->
+  <div id="playerView" class="hidden min-h-screen flex flex-col bg-[#07090d]">
+    <header class="border-b border-white/10 bg-[#090b10]/90 backdrop-blur-md">
+      <div class="max-w-[1140px] mx-auto px-4 sm:px-6 py-3 flex items-center justify-between gap-4">
+        <button
+          id="backHomeBtn"
+          type="button"
+          class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] border border-white/10 text-sm text-slate-100 font-medium transition shrink-0"
+        >
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M19 12H5M12 19l-7-7 7-7"/>
+          </svg>
+          <span>Voltar para Home</span>
+        </button>
+
+        <div class="flex items-center gap-3 min-w-0">
+          <div id="tvConnectedBadgePlayer" class="hidden items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/35 text-xs font-medium text-emerald-200 shrink-0 max-w-[200px]">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 shrink-0"></span>
+            <span id="tvConnectedTextPlayer" class="truncate">Conectado Como</span>
+          </div>
+          <div class="min-w-0 text-right">
+            <h1 id="playerTitle" class="text-sm sm:text-base font-semibold text-white truncate">Filme</h1>
+            <p id="playerMeta" class="text-xs text-slate-400 truncate"></p>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main class="flex-1 flex flex-col items-center justify-center px-4 sm:px-6 py-6 sm:py-8">
+      <div class="w-full max-w-[1100px] space-y-3">
+        <div id="playerShell" class="relative w-full aspect-video bg-black rounded-2xl overflow-hidden border border-white/10 shadow-2xl shadow-black/70 select-none group">
+          <video id="videoEl" playsinline preload="metadata" class="w-full h-full block bg-black cursor-pointer"></video>
+
+          <!-- Indicador rápido de busca (-10s / +10s / pause) -->
+          <div id="vpFeedback" class="pointer-events-none opacity-0 transition-opacity duration-200 absolute inset-0 flex items-center justify-center">
+            <div class="px-5 py-3 rounded-2xl bg-black/70 text-white text-lg font-semibold backdrop-blur-sm" id="vpFeedbackText"></div>
+          </div>
+
+          <!-- Botão flutuante para destravar quando bloqueado -->
+          <button id="vpUnlockBtn" type="button" title="Destravar controles" aria-label="Destravar controles"
+            class="hidden absolute right-4 bottom-4 z-30 p-3 rounded-full bg-black/75 border border-white/25 text-white hover:bg-white/20 transition">
+            <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.4-2"/>
+            </svg>
+          </button>
+
+          <!-- Barra de controles minimalista (igual ao modelo da foto) -->
+          <div id="vpControls" class="absolute inset-x-0 bottom-0 z-20 px-4 sm:px-6 pb-3.5 sm:pb-4 pt-12 bg-gradient-to-t from-black/95 via-black/70 to-transparent transition-opacity duration-200">
+            <!-- Linha de progresso superior -->
+            <div id="vpProgressWrap" class="vp-progress-wrap w-full py-2 cursor-pointer touch-none">
+              <div class="vp-progress-track w-full">
+                <div id="vpBufferBar" class="vp-progress-buffer" style="width:0%"></div>
+                <div id="vpProgressBar" class="vp-progress-fill" style="width:0%">
+                  <div class="vp-progress-thumb"></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Linha de botões -->
+            <div class="mt-1.5 flex items-center justify-between gap-2 sm:gap-4">
+              <!-- Esquerda: Play/Pause, Voltar 10s, Avançar 10s, Volume, Tempo -->
+              <div class="flex items-center gap-1.5 sm:gap-3 min-w-0">
+                <button id="vpPlayBtn" type="button" class="vp-icon-btn" title="Reproduzir / Pausar" aria-label="Reproduzir ou pausar">
+                  <svg id="vpIconPause" class="w-6 h-6 sm:w-7 sm:h-7" viewBox="0 0 24 24" fill="currentColor">
+                    <rect x="5" y="4" width="4.5" height="16" rx="1"/><rect x="14.5" y="4" width="4.5" height="16" rx="1"/>
+                  </svg>
+                  <svg id="vpIconPlay" class="hidden w-6 h-6 sm:w-7 sm:h-7" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M7 4.5v15a1 1 0 0 0 1.5.86l12-7.5a1 1 0 0 0 0-1.72l-12-7.5A1 1 0 0 0 7 4.5z"/>
+                  </svg>
+                </button>
+
+                <button id="vpBackBtn" type="button" class="vp-icon-btn" title="Voltar 10s" aria-label="Voltar 10 segundos">
+                  <svg class="w-6 h-6 sm:w-7 sm:h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>
+                  </svg>
+                </button>
+
+                <button id="vpFwdBtn" type="button" class="vp-icon-btn" title="Avançar 10s" aria-label="Avançar 10 segundos">
+                  <svg class="w-6 h-6 sm:w-7 sm:h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/>
+                  </svg>
+                </button>
+
+                <div class="vp-vol-wrap flex items-center">
+                  <button id="vpMuteBtn" type="button" class="vp-icon-btn" title="Mudo" aria-label="Ativar ou desativar som">
+                    <svg id="vpIconVol" class="w-6 h-6 sm:w-7 sm:h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
+                    </svg>
+                    <svg id="vpIconMute" class="hidden w-6 h-6 sm:w-7 sm:h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M22 9l-6 6M16 9l6 6"/>
+                    </svg>
+                  </button>
+                  <div class="vp-vol-slider flex items-center">
+                    <input id="vpVolRange" type="range" min="0" max="1" step="0.05" value="1" class="w-full accent-sky-400 cursor-pointer" aria-label="Volume" />
+                  </div>
+                </div>
+
+                <div class="text-xs sm:text-sm font-medium tracking-tight tabular-nums whitespace-nowrap ml-0.5 sm:ml-1">
+                  <span id="vpCurrentTime" class="text-white font-semibold">00:00</span>
+                  <span class="text-white/50 mx-1">/</span>
+                  <span id="vpDuration" class="text-white/65">00:00</span>
+                </div>
+              </div>
+
+              <!-- Direita: Configurações, Bloquear, Tela cheia -->
+              <div class="flex items-center gap-1 sm:gap-2.5 shrink-0 relative">
+                <div class="relative">
+                  <button id="vpSettingsBtn" type="button" class="vp-icon-btn" title="Configurações" aria-label="Configurações do player">
+                    <svg class="w-6 h-6 sm:w-7 sm:h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <circle cx="12" cy="12" r="3"/>
+                      <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+                    </svg>
+                  </button>
+
+                  <div id="vpSettingsMenu" class="hidden absolute right-0 bottom-12 w-52 p-2.5 rounded-xl bg-[#10141c]/95 border border-white/15 backdrop-blur-md shadow-2xl space-y-2 text-xs z-30">
+                    <div>
+                      <p class="px-2 pb-1 text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Velocidade</p>
+                      <div id="vpSpeedOptions" class="grid grid-cols-3 gap-1">
+                        <button type="button" data-speed="0.5" class="px-2 py-1.5 rounded-lg bg-white/5 hover:bg-white/15 text-slate-200 transition">0.5x</button>
+                        <button type="button" data-speed="0.75" class="px-2 py-1.5 rounded-lg bg-white/5 hover:bg-white/15 text-slate-200 transition">0.75x</button>
+                        <button type="button" data-speed="1" class="px-2 py-1.5 rounded-lg bg-sky-500 text-[#06121a] font-semibold transition">1x</button>
+                        <button type="button" data-speed="1.25" class="px-2 py-1.5 rounded-lg bg-white/5 hover:bg-white/15 text-slate-200 transition">1.25x</button>
+                        <button type="button" data-speed="1.5" class="px-2 py-1.5 rounded-lg bg-white/5 hover:bg-white/15 text-slate-200 transition">1.5x</button>
+                        <button type="button" data-speed="2" class="px-2 py-1.5 rounded-lg bg-white/5 hover:bg-white/15 text-slate-200 transition">2x</button>
+                      </div>
+                    </div>
+                    <div class="border-t border-white/10 pt-2">
+                      <p class="px-2 pb-1 text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Tela</p>
+                      <button id="vpFitBtn" type="button" class="w-full text-left px-2 py-1.5 rounded-lg bg-white/5 hover:bg-white/15 text-slate-200 transition">
+                        Ajuste: Padrão
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                <button id="vpLockBtn" type="button" class="vp-icon-btn" title="Bloquear controles" aria-label="Bloquear controles">
+                  <svg class="w-6 h-6 sm:w-7 sm:h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/><circle cx="12" cy="16" r="1" fill="currentColor"/>
+                  </svg>
+                </button>
+
+                <button id="vpFsBtn" type="button" class="vp-icon-btn" title="Tela cheia" aria-label="Tela cheia">
+                  <svg id="vpIconFsOpen" class="w-6 h-6 sm:w-7 sm:h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M4 9V5a1 1 0 0 1 1-1h4M20 9V5a1 1 0 0 0-1-1h-4M4 15v4a1 1 0 0 0 1 1h4M20 15v4a1 1 0 0 1-1 1h-4"/>
+                  </svg>
+                  <svg id="vpIconFsClose" class="hidden w-6 h-6 sm:w-7 sm:h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M9 4v4a1 1 0 0 1-1 1H4M15 4v4a1 1 0 0 0 1 1h4M9 20v-4a1 1 0 0 0-1-1H4M15 20v-4a1 1 0 0 1 1-1h4"/>
+                  </svg>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-1 pt-1">
+          <div class="flex items-center gap-2 text-xs sm:text-sm text-slate-400 min-w-0">
+            <span id="playerStatusDot" class="w-2 h-2 rounded-full bg-emerald-400 shrink-0"></span>
+            <span id="playerStatusText" class="truncate">Salvamento automático ativo</span>
+          </div>
+
+          <div class="flex items-center gap-2 shrink-0">
+            <button
+              id="restartBtn"
+              type="button"
+              class="px-3 py-1.5 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] border border-white/10 text-xs font-medium text-slate-200 transition"
+            >
+              Recomeçar
+            </button>
+            <button
+              id="toggleLinkBtn"
+              type="button"
+              class="px-3 py-1.5 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/30 text-xs font-medium text-sky-200 transition"
+            >
+              Trocar link
+            </button>
+          </div>
+        </div>
+
+        <div id="linkPanel" class="hidden p-3.5 rounded-2xl bg-[#10141c] border border-white/10 space-y-2.5">
+          <p class="text-xs text-slate-400">
+            Cole uma nova URL (ex: quando o link assinado expirar) ou escolha um arquivo local. O minuto salvo deste filme será mantido.
+          </p>
+          <div class="flex flex-col sm:flex-row gap-2">
+            <input
+              id="newLinkInput"
+              type="url"
+              placeholder="https://.../filme.mp4"
+              autocomplete="off"
+              spellcheck="false"
+              class="flex-1 bg-[#090b10] border border-white/10 rounded-xl px-3 py-2 text-sm text-slate-100 placeholder-slate-500 outline-none focus:border-sky-400/50"
+            />
+            <div class="flex gap-2">
+              <label class="px-3 py-2 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-xs font-medium text-slate-200 cursor-pointer flex items-center justify-center transition whitespace-nowrap">
+                Arquivo local
+                <input id="playerLocalFile" type="file" accept="video/mp4,video/webm,video/quicktime,video/*" class="hidden" />
+              </label>
+              <button
+                id="applyNewLinkBtn"
+                type="button"
+                class="px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-[#06121a] text-xs font-semibold transition whitespace-nowrap"
+              >
+                Atualizar
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div id="playerErrorBox" class="hidden p-3.5 rounded-2xl bg-red-500/10 border border-red-400/25 text-xs sm:text-sm text-red-200">
+          Não foi possível carregar este vídeo (o link pode ter expirado ou há falha de conexão). Use o campo acima para colar um novo link ou abrir um arquivo local — seu progresso salvo será preservado.
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- ==================== VIEW: CONTROLE REMOTO (CELULAR) ==================== -->
+  <div id="remoteView" class="hidden min-h-screen flex flex-col bg-[#090b10]">
+    <!-- Etapa 1: Pedir o nome -->
+    <div id="remoteNameGate" class="flex-1 flex items-center justify-center p-5">
+      <form id="remotePairForm" class="w-full max-w-sm p-6 rounded-2xl bg-[#10141c] border border-white/10 shadow-2xl space-y-5">
+        <div class="text-center space-y-2">
+          <div class="w-12 h-12 mx-auto rounded-xl bg-gradient-to-br from-sky-400 to-emerald-400 flex items-center justify-center shadow-lg">
+            <svg class="w-6 h-6 text-[#071014]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+              <rect x="2" y="4" width="20" height="14" rx="2"/><path d="M8 21h8M12 18v3"/>
+            </svg>
+          </div>
+          <h1 class="text-xl font-bold text-white">Conectar à TV</h1>
+          <p class="text-sm text-slate-400">Digite seu nome para aparecer na tela da TV e escolher filmes pelo celular.</p>
+        </div>
+
+        <div class="space-y-1.5">
+          <label for="remoteNameInput" class="text-xs font-medium text-slate-300">Seu nome</label>
+          <input id="remoteNameInput" type="text" required maxlength="40" placeholder="Ex: João"
+            class="w-full bg-[#090b10] border border-white/15 rounded-xl px-4 py-3 text-base text-white placeholder-slate-500 outline-none focus:border-sky-400" />
+        </div>
+
+        <p id="remotePairError" class="hidden text-xs text-red-300 bg-red-500/10 border border-red-400/20 rounded-xl px-3 py-2"></p>
+
+        <button id="remotePairBtn" type="submit"
+          class="w-full py-3 rounded-xl bg-sky-500 hover:bg-sky-400 text-[#06121a] font-semibold text-sm transition shadow-lg shadow-sky-500/20">
+          Conectar à TV
+        </button>
+      </form>
+    </div>
+
+    <!-- Etapa 2: Controle remoto conectado -->
+    <div id="remoteMain" class="hidden flex-1 flex flex-col">
+      <header class="sticky top-0 z-30 border-b border-white/10 bg-[#090b10]/90 backdrop-blur-md px-4 py-3">
+        <div class="max-w-lg mx-auto flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0"></span>
+            <span id="remoteHeaderName" class="text-sm font-semibold text-white truncate">Conectado</span>
+          </div>
+          <button id="remoteDisconnectBtn" type="button" class="px-3 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-xs text-slate-300 transition shrink-0">
+            Desconectar
+          </button>
+        </div>
+      </header>
+
+      <main class="flex-1 max-w-lg w-full mx-auto px-4 py-5 space-y-5 pb-24">
+        <!-- Controles de reprodução da TV -->
+        <section class="p-4 rounded-2xl bg-[#10141c] border border-white/10 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-sky-300">Tocando na TV</span>
+            <span id="remotePlayerStateLabel" class="text-[11px] text-slate-400">Aguardando...</span>
+          </div>
+          <p id="remoteNowPlaying" class="text-sm font-medium text-white truncate">Nenhum vídeo em reprodução</p>
+          <div class="grid grid-cols-5 gap-2 pt-1">
+            <button type="button" data-tv-cmd="seek" data-seek="-10" class="py-2.5 rounded-xl bg-white/5 hover:bg-white/15 border border-white/10 text-xs font-semibold text-white transition">-10s</button>
+            <button type="button" data-tv-cmd="toggle_play" class="col-span-2 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-xs font-bold text-[#06121a] transition">Play / Pause</button>
+            <button type="button" data-tv-cmd="seek" data-seek="10" class="py-2.5 rounded-xl bg-white/5 hover:bg-white/15 border border-white/10 text-xs font-semibold text-white transition">+10s</button>
+            <button type="button" data-tv-cmd="mute" class="py-2.5 rounded-xl bg-white/5 hover:bg-white/15 border border-white/10 text-xs font-semibold text-white transition">Mudo</button>
+          </div>
+          <button type="button" data-tv-cmd="close" class="w-full py-2 rounded-xl bg-red-500/15 hover:bg-red-500/25 border border-red-400/25 text-xs font-medium text-red-200 transition">
+            Fechar vídeo / Voltar à Home
+          </button>
+        </section>
+
+        <!-- Busca de filmes pelo celular -->
+        <section class="space-y-3">
+          <div class="relative">
+            <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>
+            </svg>
+            <input id="remoteSearchInput" type="search" placeholder="Buscar filme para assistir na TV..."
+              class="w-full bg-[#10141c] border border-white/15 rounded-xl pl-10 pr-4 py-3 text-sm text-white placeholder-slate-400 outline-none focus:border-sky-400" />
+          </div>
+
+          <div id="remoteToast" class="hidden px-3.5 py-2.5 rounded-xl bg-emerald-500/15 border border-emerald-400/30 text-xs text-emerald-200 font-medium text-center"></div>
+
+          <div id="remoteSearchSection" class="hidden space-y-2.5">
+            <div class="flex items-center justify-between">
+              <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-300">Resultados</h2>
+              <span id="remoteSearchLoader" class="hidden"><span class="spinner"></span></span>
+            </div>
+            <div id="remoteSearchList" class="grid grid-cols-2 gap-3"></div>
+          </div>
+
+          <div class="space-y-2.5">
+            <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-300">Em destaque</h2>
+            <div id="remoteCatalogList" class="grid grid-cols-2 gap-3"></div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: ADICIONAR / EDITAR FILME ==================== -->
+  <div id="movieModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+    <div class="w-full max-w-lg rounded-2xl bg-[#10141c] border border-white/10 shadow-2xl overflow-hidden">
+      <div class="px-5 py-4 border-b border-white/10 flex items-center justify-between">
+        <h3 id="modalTitle" class="text-base font-semibold text-white">Adicionar filme</h3>
+        <button id="closeModalBtn" type="button" class="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 transition" aria-label="Fechar">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M18 6 6 18M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+
+      <form id="movieForm" class="p-5 space-y-4">
+        <input id="formMovieId" type="hidden" />
+
+        <div class="space-y-1.5">
+          <label for="formTitle" class="text-xs font-medium text-slate-300">Título *</label>
+          <input
+            id="formTitle"
+            type="text"
+            required
+            placeholder="Ex: Alien: O Oitavo Passageiro"
+            class="w-full bg-[#090b10] border border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500 outline-none focus:border-sky-400/50"
+          />
+        </div>
+
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between">
+            <label for="formUrl" class="text-xs font-medium text-slate-300">Link do vídeo (MP4/WebM) *</label>
+            <label class="text-xs text-sky-400 hover:text-sky-300 cursor-pointer">
+              Testar arquivo local
+              <input id="formLocalFile" type="file" accept="video/mp4,video/webm,video/quicktime,video/*" class="hidden" />
+            </label>
+          </div>
+          <input
+            id="formUrl"
+            type="url"
+            required
+            placeholder="https://.../filme.mp4"
+            class="w-full bg-[#090b10] border border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500 outline-none focus:border-sky-400/50"
+          />
+          <p id="formLocalNote" class="hidden text-xs text-emerald-300"></p>
+        </div>
+
+        <div class="space-y-1.5">
+          <label for="formCover" class="text-xs font-medium text-slate-300">Link da imagem de capa (opcional)</label>
+          <input
+            id="formCover"
+            type="url"
+            placeholder="https://.../capa.jpg"
+            class="w-full bg-[#090b10] border border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500 outline-none focus:border-sky-400/50"
+          />
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div class="space-y-1.5">
+            <label for="formCategory" class="text-xs font-medium text-slate-300">Categoria (opcional)</label>
+            <input
+              id="formCategory"
+              type="text"
+              placeholder="Ficção / Terror"
+              class="w-full bg-[#090b10] border border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500 outline-none focus:border-sky-400/50"
+            />
+          </div>
+          <div class="space-y-1.5">
+            <label for="formYear" class="text-xs font-medium text-slate-300">Ano (opcional)</label>
+            <input
+              id="formYear"
+              type="text"
+              inputmode="numeric"
+              maxlength="4"
+              placeholder="1979"
+              class="w-full bg-[#090b10] border border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500 outline-none focus:border-sky-400/50"
+            />
+          </div>
+        </div>
+
+        <p id="formError" class="hidden text-xs text-red-300 bg-red-500/10 border border-red-400/20 rounded-xl px-3 py-2"></p>
+
+        <div class="pt-2 flex items-center justify-between gap-2">
+          <div id="deleteWrap" class="hidden">
+            <button id="deleteInitBtn" type="button" class="px-3 py-2 rounded-xl text-xs font-medium text-red-300 hover:bg-red-500/10 transition">
+              Excluir filme
+            </button>
+            <div id="deleteConfirmGroup" class="hidden flex items-center gap-1.5">
+              <span class="text-xs text-red-300 mr-1">Confirmar?</span>
+              <button id="deleteConfirmBtn" type="button" class="px-2.5 py-1.5 rounded-lg bg-red-500 hover:bg-red-400 text-white text-xs font-semibold transition">
+                Sim, excluir
+              </button>
+              <button id="deleteCancelBtn" type="button" class="px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/15 text-slate-200 text-xs transition">
+                Cancelar
+              </button>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2 ml-auto">
+            <button id="cancelModalBtn" type="button" class="px-4 py-2 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] text-sm font-medium text-slate-200 transition">
+              Cancelar
+            </button>
+            <button id="saveMovieBtn" type="submit" class="px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-[#06121a] text-sm font-semibold transition">
+              Salvar
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import {
+      getFirestore,
+      collection,
+      doc,
+      setDoc,
+      deleteDoc,
+      onSnapshot
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    // ==================== BACKEND POBREFLIX ====================
+    const POBREFLIX_API = window.location.protocol.startsWith("http")
+      ? window.location.origin
+      : "http://localhost:5000";
+
+    // ==================== CONSTANTES & ESTADO ====================
+    const DEFAULT_MOVIES = [
+      {
+        id: "alien-348",
+        title: "Alien: O Oitavo Passageiro",
+        category: "Sci-Fi / Terror",
+        year: "1979",
+        posterTheme: "sci-fi",
+        coverUrl: "",
+        videoUrl: "https://0d3ee512ddb2064db8c1eafc41b678e9.r2.cloudflarestorage.com/cinevods/filmes/348.mp4?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=b02f9905b29b2d207e128199382f2fb9%2F20261225%2Fauto%2Fs3%2Faws4_request&X-Amz-Date=20261225T024727Z&X-Amz-Expires=18000&X-Amz-SignedHeaders=host&response-content-disposition=inline%3B%20filename%3D%22Alien%20O%20Oitavo%20Passageiro.mp4%22&response-content-type=video%2Fmp4&X-Amz-Signature=5b07442f4f622661cbda271a9bb2a0646b12a1ae1e8cef8ac3e6396765e53ba9",
+        createdAt: 1700000000000,
+        updatedAt: 1700000000000
+      },
+      {
+        id: "o-enigma-1091",
+        title: "O Enigma de Outro Mundo",
+        category: "Terror / Sci-Fi",
+        year: "1982",
+        posterTheme: "arctic",
+        coverUrl: "",
+        videoUrl: "https://0d3ee512ddb2064db8c1eafc41b678e9.r2.cloudflarestorage.com/cinevods/filmes/1091.mp4?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=b02f9905b29b2d207e128199382f2fb9%2F20261225%2Fauto%2Fs3%2Faws4_request&X-Amz-Date=20261225T042719Z&X-Amz-Expires=18000&X-Amz-SignedHeaders=host&response-content-disposition=inline%3B%20filename%3D%22O%20Enigma%20de%20Outro%20Mundo.mp4%22&response-content-type=video%2Fmp4&X-Amz-Signature=38db50a2b0676fce88d6bba75198c4a7dd1242f4ce2f19cce1e9dda6a21e1aa8",
+        createdAt: 1700000001000,
+        updatedAt: 1700000001000
+      },
+      {
+        id: "homem-de-ferro-3-68721",
+        title: "Homem de Ferro 3",
+        category: "Ação / Sci-Fi",
+        year: "2013",
+        posterTheme: "armor",
+        coverUrl: "",
+        videoUrl: "https://0d3ee512ddb2064db8c1eafc41b678e9.r2.cloudflarestorage.com/cinevods/filmes/68721.mp4?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=b02f9905b29b2d207e128199382f2fb9%2F20261225%2Fauto%2Fs3%2Faws4_request&X-Amz-Date=20261225T161258Z&X-Amz-Expires=18000&X-Amz-SignedHeaders=host&response-content-disposition=inline%3B%20filename%3D%22Homem%20de%20Ferro%203.mp4%22&response-content-type=video%2Fmp4&X-Amz-Signature=abbde11c2ca38a96910d42b733a1527c229b8abc29372c9be57019ecd0560012",
+        createdAt: 1700000002000,
+        updatedAt: 1700000002000
+      }
+    ];
+
+    const CATALOG_LOCAL_KEY = "assisteai_catalog_v1";
+    const PROGRESS_PREFIX = "movie_progress:";
+
+    const appId = typeof __app_id !== "undefined" ? __app_id : "assisteai-app";
+
+    let db = null;
+    let authUser = null;
+    let cloudReady = false;
+
+    let movies = [];
+    let progressMap = {};
+    let searchTerm = "";
+    let activeMovieId = null;
+    let activeSourcePageUrl = null;
+    let lastLocalSaveAt = 0;
+    let cloudDebounceTimer = null;
+    let tempLocalObjectUrls = {};
+    let pobreflixAbortCtrl = null;
+    let pobreflixDebounceTimer = null;
+
+    // ==================== ELEMENTOS DOM ====================
+    const homeView = document.getElementById("homeView");
+    const playerView = document.getElementById("playerView");
+    const searchInput = document.getElementById("searchInput");
+    const searchInputMobile = document.getElementById("searchInputMobile");
+    const serverDot = document.getElementById("serverDot");
+    const serverLabel = document.getElementById("serverLabel");
+    const serverDotMobile = document.getElementById("serverDotMobile");
+    const serverLabelMobile = document.getElementById("serverLabelMobile");
+    const continueSection = document.getElementById("continueSection");
+    const continueList = document.getElementById("continueList");
+    const catalogGrid = document.getElementById("catalogGrid");
+    const catalogCount = document.getElementById("catalogCount");
+    const emptyState = document.getElementById("emptyState");
+
+    const destaqueSection = document.getElementById("destaqueSection");
+    const destaqueList = document.getElementById("destaqueList");
+    const destaqueCount = document.getElementById("destaqueCount");
+    const destaqueLoader = document.getElementById("destaqueLoader");
+
+    const pobreflixSection = document.getElementById("pobreflixSection");
+    const pobreflixList = document.getElementById("pobreflixList");
+    const pobreflixCount = document.getElementById("pobreflixCount");
+    const pobreflixLoader = document.getElementById("pobreflixLoader");
+
+    const backHomeBtn = document.getElementById("backHomeBtn");
+    const playerTitle = document.getElementById("playerTitle");
+    const playerMeta = document.getElementById("playerMeta");
+    const videoEl = document.getElementById("videoEl");
+    const playerStatusDot = document.getElementById("playerStatusDot");
+    const playerStatusText = document.getElementById("playerStatusText");
+    const restartBtn = document.getElementById("restartBtn");
+    const toggleLinkBtn = document.getElementById("toggleLinkBtn");
+    const linkPanel = document.getElementById("linkPanel");
+    const newLinkInput = document.getElementById("newLinkInput");
+    const playerLocalFile = document.getElementById("playerLocalFile");
+    const applyNewLinkBtn = document.getElementById("applyNewLinkBtn");
+    const playerErrorBox = document.getElementById("playerErrorBox");
+
+    const openAddModalBtn = document.getElementById("openAddModalBtn");
+    const movieModal = document.getElementById("movieModal");
+    const modalTitle = document.getElementById("modalTitle");
+    const closeModalBtn = document.getElementById("closeModalBtn");
+    const cancelModalBtn = document.getElementById("cancelModalBtn");
+    const movieForm = document.getElementById("movieForm");
+    const formMovieId = document.getElementById("formMovieId");
+    const formTitle = document.getElementById("formTitle");
+    const formUrl = document.getElementById("formUrl");
+    const formLocalFile = document.getElementById("formLocalFile");
+    const formLocalNote = document.getElementById("formLocalNote");
+    const formCover = document.getElementById("formCover");
+    const formCategory = document.getElementById("formCategory");
+    const formYear = document.getElementById("formYear");
+    const formError = document.getElementById("formError");
+    const deleteWrap = document.getElementById("deleteWrap");
+    const deleteInitBtn = document.getElementById("deleteInitBtn");
+    const deleteConfirmGroup = document.getElementById("deleteConfirmGroup");
+    const deleteConfirmBtn = document.getElementById("deleteConfirmBtn");
+    const deleteCancelBtn = document.getElementById("deleteCancelBtn");
+
+    // ==================== UTILITÁRIOS ====================
+    function isSignedUrlExpired(urlStr) {
+      if (!urlStr || urlStr.startsWith("blob:")) return false;
+      try {
+        const u = new URL(urlStr);
+        const amzDate = u.searchParams.get("X-Amz-Date");
+        const amzExpires = Number(u.searchParams.get("X-Amz-Expires"));
+        if (!amzDate || !Number.isFinite(amzExpires)) return false;
+        const m = amzDate.match(/^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})Z$/);
+        if (!m) return false;
+        const issuedMs = Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +m[6]);
+        return Date.now() > issuedMs + amzExpires * 1000;
+      } catch {
+        return false;
+      }
+    }
+
+    function mergeDefaultMovies(existingList) {
+      const merged = Array.isArray(existingList) ? [...existingList] : [];
+      const added = [];
+      for (const def of DEFAULT_MOVIES) {
+        if (!merged.some((m) => m.id === def.id)) {
+          merged.push({ ...def });
+          added.push({ ...def });
+        }
+      }
+      merged.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+      return { merged, added };
+    }
+
+    function formatTime(sec) {
+      if (!Number.isFinite(sec) || sec < 0) sec = 0;
+      const total = Math.floor(sec);
+      const h = Math.floor(total / 3600);
+      const m = Math.floor((total % 3600) / 60);
+      const s = total % 60;
+      const mm = String(m).padStart(2, "0");
+      const ss = String(s).padStart(2, "0");
+      return h > 0 ? `${h}:${mm}:${ss}` : `${mm}:${ss}`;
+    }
+
+    function formatClockNow() {
+      const d = new Date();
+      return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+    }
+
+    function slugify(text) {
+      return (text || "filme")
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-+|-+$/g, "")
+        .slice(0, 32) || "filme";
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function setServerStatus(online, text) {
+      const color = online ? "bg-emerald-400" : "bg-amber-400";
+      serverDot.className = `w-2 h-2 rounded-full ${color}`;
+      serverDotMobile.className = `w-2 h-2 rounded-full ${color}`;
+      serverLabel.textContent = text;
+      serverLabelMobile.textContent = text;
+    }
+
+    function setPlayerStatus(text, type = "ok") {
+      playerStatusText.textContent = text;
+      const colors = {
+        ok: "bg-emerald-400",
+        info: "bg-sky-400",
+        error: "bg-red-400"
+      };
+      playerStatusDot.className = `w-2 h-2 rounded-full shrink-0 ${colors[type] || colors.ok}`;
+    }
+
+    // ==================== LOCAL STORAGE ====================
+    function loadLocalCatalog() {
+      try {
+        const raw = localStorage.getItem(CATALOG_LOCAL_KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        return Array.isArray(parsed) ? parsed : null;
+      } catch {
+        return null;
+      }
+    }
+
+    function saveLocalCatalog(list) {
+      try {
+        localStorage.setItem(CATALOG_LOCAL_KEY, JSON.stringify(list));
+      } catch { /* ignora */ }
+    }
+
+    function loadLocalProgress(movieId) {
+      try {
+        const raw = localStorage.getItem(PROGRESS_PREFIX + movieId);
+        if (!raw) return null;
+        const data = JSON.parse(raw);
+        return data && Number.isFinite(data.currentTime) ? data : null;
+      } catch {
+        return null;
+      }
+    }
+
+    function saveLocalProgress(movieId, data) {
+      try {
+        localStorage.setItem(PROGRESS_PREFIX + movieId, JSON.stringify(data));
+      } catch { /* ignora */ }
+    }
+
+    function removeLocalProgress(movieId) {
+      try {
+        localStorage.removeItem(PROGRESS_PREFIX + movieId);
+      } catch { /* ignora */ }
+    }
+
+    function hydrateAllLocalProgress() {
+      for (const m of movies) {
+        const local = loadLocalProgress(m.id);
+        if (local) {
+          const cur = progressMap[m.id];
+          if (!cur || (local.updatedAt || 0) > (cur.updatedAt || 0)) {
+            progressMap[m.id] = local;
+          }
+        }
+      }
+    }
+
+    // ==================== FIRESTORE ====================
+    function moviesColRef() {
+      return collection(db, "artifacts", appId, "public", "data", "assisteai_movies");
+    }
+
+    function progressColRef() {
+      return collection(db, "artifacts", appId, "public", "data", "assisteai_progress");
+    }
+
+    async function initFirebase() {
+      const cached = loadLocalCatalog();
+      const { merged: localMerged, added: localAdded } = mergeDefaultMovies(cached || []);
+      movies = localMerged;
+      if (localAdded.length > 0 || !cached) {
+        saveLocalCatalog(movies);
+      }
+      hydrateAllLocalProgress();
+      renderHome();
+
+      if (typeof __firebase_config === "undefined" || !__firebase_config) {
+        setServerStatus(false, "Modo local");
+        return;
+      }
+
+      try {
+        const firebaseConfig = JSON.parse(__firebase_config);
+        const app = initializeApp(firebaseConfig);
+        db = getFirestore(app);
+        const auth = getAuth(app);
+
+        if (typeof __initial_auth_token !== "undefined" && __initial_auth_token) {
+          const cred = await signInWithCustomToken(auth, __initial_auth_token);
+          authUser = cred.user;
+        } else {
+          const cred = await signInAnonymously(auth);
+          authUser = cred.user;
+        }
+
+        cloudReady = true;
+        setServerStatus(true, "Servidor conectado");
+
+        onSnapshot(
+          moviesColRef(),
+          (snapshot) => {
+            const list = [];
+            snapshot.forEach((docSnap) => {
+              const d = docSnap.data();
+              if (d && d.title && d.videoUrl) {
+                list.push({ id: docSnap.id, ...d });
+              }
+            });
+
+            const { merged, added } = mergeDefaultMovies(list);
+            if (added.length > 0) {
+              added.forEach((def) => {
+                setDoc(doc(moviesColRef(), def.id), def, { merge: true }).catch(() => {});
+              });
+            }
+
+            movies = merged;
+            saveLocalCatalog(movies);
+            hydrateAllLocalProgress();
+            renderHome();
+          },
+          () => {
+            cloudReady = false;
+            setServerStatus(false, "Modo local");
+          }
+        );
+
+        onSnapshot(
+          progressColRef(),
+          (snapshot) => {
+            snapshot.forEach((docSnap) => {
+              const remote = docSnap.data();
+              if (!remote || !Number.isFinite(remote.currentTime)) return;
+              const id = docSnap.id;
+              const existing = progressMap[id];
+              const local = loadLocalProgress(id);
+              const bestLocalTs = Math.max(existing?.updatedAt || 0, local?.updatedAt || 0);
+              if ((remote.updatedAt || 0) >= bestLocalTs) {
+                progressMap[id] = remote;
+                saveLocalProgress(id, remote);
+              }
+            });
+            if (!activeMovieId) {
+              renderHome();
+            }
+          },
+          () => {}
+        );
+      } catch {
+        cloudReady = false;
+        setServerStatus(false, "Modo local");
+      }
+    }
+
+    async function persistMovieToServer(movie) {
+      if (!cloudReady || !db || !authUser) return;
+      try {
+        await setDoc(doc(moviesColRef(), movie.id), movie, { merge: true });
+      } catch { /* fallback local */ }
+    }
+
+    async function deleteMovieFromServer(movieId) {
+      if (!cloudReady || !db || !authUser) return;
+      try {
+        await deleteDoc(doc(moviesColRef(), movieId));
+        await deleteDoc(doc(progressColRef(), movieId));
+      } catch { /* ignora */ }
+    }
+
+    function persistProgressToServer(movieId, data, immediate = false) {
+      if (!cloudReady || !db || !authUser) return;
+      const send = () => {
+        setDoc(doc(progressColRef(), movieId), data, { merge: true }).catch(() => {});
+      };
+      if (immediate) {
+        clearTimeout(cloudDebounceTimer);
+        send();
+      } else {
+        clearTimeout(cloudDebounceTimer);
+        cloudDebounceTimer = setTimeout(send, 3500);
+      }
+    }
+
+    // ==================== RENDERIZAÇÃO HOME ====================
+    function buildPosterMarkup(movie, extraClass = "") {
+      const theme = movie.posterTheme || "";
+      const isAlien = theme === "sci-fi" || movie.id === "alien-348" || /alien/i.test(movie.title);
+      const isEnigma = theme === "arctic" || movie.id === "o-enigma-1091" || /enigma/i.test(movie.title);
+      const isArmor = theme === "armor" || movie.id === "homem-de-ferro-3-68721" || /homem de ferro/i.test(movie.title);
+      const posterClass = isArmor ? "poster-armor" : isEnigma ? "poster-enigma" : isAlien ? "poster-alien" : "poster-default";
+      const accentText = isArmor ? "text-amber-300/90" : isEnigma ? "text-sky-300/80" : isAlien ? "text-emerald-300/80" : "text-sky-300/70";
+      const accentBar = isArmor ? "bg-amber-400/70" : isEnigma ? "bg-sky-400/60" : isAlien ? "bg-emerald-400/60" : "bg-sky-400/50";
+      const isStyledTitle = isAlien || isEnigma || isArmor;
+
+      if (movie.coverUrl) {
+        return `
+          <img
+            src="${escapeHtml(movie.coverUrl)}"
+            alt="${escapeHtml(movie.title)}"
+            class="w-full h-full object-cover ${extraClass}"
+            onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
+          />
+          <div class="hidden w-full h-full ${posterClass} flex-col items-center justify-center p-4 text-center">
+            <span class="text-[11px] uppercase tracking-[0.22em] ${accentText} font-medium">${escapeHtml(movie.year || "FILME")}</span>
+            <span class="mt-1.5 text-sm font-semibold text-white/95 line-clamp-2">${escapeHtml(movie.title)}</span>
+          </div>
+        `;
+      }
+      return `
+        <div class="w-full h-full ${posterClass} flex flex-col justify-between p-4 relative overflow-hidden">
+          <div class="flex items-center justify-between text-[10px] uppercase tracking-[0.2em] ${accentText} font-medium">
+            <span>${escapeHtml(movie.category ? movie.category.split("/")[0].trim() : "AssisteAI")}</span>
+            <span>${escapeHtml(movie.year || "")}</span>
+          </div>
+          <div class="my-auto pt-2">
+            <p class="text-lg font-bold tracking-tight leading-snug text-white drop-shadow ${isStyledTitle ? 'uppercase tracking-[0.1em] text-base' : 'line-clamp-2'}">
+              ${escapeHtml(movie.title)}
+            </p>
+          </div>
+          <div class="h-0.5 w-10 rounded-full ${accentBar}"></div>
+        </div>
+      `;
+    }
+
+    function renderHome() {
+      const q = searchTerm.trim().toLowerCase();
+
+      // Esconde destaque quando há busca ativa
+      if (q) {
+        destaqueSection.classList.add("hidden");
+      } else if (destaqueSection.dataset.loaded === "1") {
+        destaqueSection.classList.remove("hidden");
+      }
+
+      const continueItems = movies
+        .map((m) => ({ movie: m, prog: progressMap[m.id] }))
+        .filter(({ prog }) => prog && !prog.completed && prog.currentTime > 5 && prog.duration > 0)
+        .sort((a, b) => (b.prog.updatedAt || 0) - (a.prog.updatedAt || 0));
+
+      if (continueItems.length > 0 && !q) {
+        continueSection.classList.remove("hidden");
+        continueList.innerHTML = continueItems.map(({ movie, prog }) => {
+          const pct = Math.min(100, Math.max(2, (prog.currentTime / prog.duration) * 100));
+          return `
+            <div
+              data-open-movie="${escapeHtml(movie.id)}"
+              class="card-hover cursor-pointer group rounded-2xl bg-[#10141c] border border-white/10 p-3 flex items-center gap-4"
+            >
+              <div class="w-32 sm:w-36 aspect-video rounded-xl overflow-hidden shrink-0 border border-white/10 relative bg-black">
+                ${buildPosterMarkup(movie)}
+                <div class="absolute inset-x-0 bottom-0 h-1 bg-white/15">
+                  <div class="h-full bg-sky-400" style="width:${pct.toFixed(1)}%"></div>
+                </div>
+              </div>
+              <div class="min-w-0 flex-1 space-y-1.5">
+                <h3 class="text-sm sm:text-base font-semibold text-white truncate group-hover:text-sky-300 transition">
+                  ${escapeHtml(movie.title)}
+                </h3>
+                <p class="text-xs text-slate-400">
+                  Parou em <span class="text-slate-200 font-medium">${formatTime(prog.currentTime)}</span> / ${formatTime(prog.duration)}
+                </p>
+                <div class="pt-0.5">
+                  <span class="inline-flex items-center gap-1.5 text-xs font-medium text-sky-300 group-hover:text-sky-200">
+                    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.14v13.72a1 1 0 0 0 1.5.86l11-6.86a1 1 0 0 0 0-1.72l-11-6.86a1 1 0 0 0-1.5.86z"/></svg>
+                    Continuar
+                  </span>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join("");
+      } else {
+        continueSection.classList.add("hidden");
+      }
+
+      const filtered = movies.filter((m) => {
+        if (!q) return true;
+        return (
+          (m.title || "").toLowerCase().includes(q) ||
+          (m.category || "").toLowerCase().includes(q) ||
+          (m.year || "").toLowerCase().includes(q)
+        );
+      });
+
+      catalogCount.textContent = `${filtered.length} ${filtered.length === 1 ? "filme" : "filmes"}`;
+
+      if (filtered.length === 0) {
+        catalogGrid.innerHTML = "";
+        emptyState.classList.remove("hidden");
+      } else {
+        emptyState.classList.add("hidden");
+        catalogGrid.innerHTML = filtered.map((movie) => {
+          const prog = progressMap[movie.id];
+          const hasProgress = prog && !prog.completed && prog.currentTime > 5 && prog.duration > 0;
+          const pct = hasProgress ? Math.min(100, Math.max(2, (prog.currentTime / prog.duration) * 100)) : 0;
+          const meta = [movie.category, movie.year].filter(Boolean).join(" • ") || "Sem categoria";
+
+          return `
+            <article class="card-hover rounded-2xl bg-[#10141c] border border-white/10 overflow-hidden flex flex-col group relative">
+              <div data-open-movie="${escapeHtml(movie.id)}" class="cursor-pointer aspect-[16/10] w-full relative overflow-hidden bg-black">
+                ${buildPosterMarkup(movie)}
+
+                ${prog?.completed ? `
+                  <span class="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-[10px] font-semibold text-emerald-200 backdrop-blur-sm">
+                    Assistido
+                  </span>
+                ` : ""}
+
+                <button
+                  type="button"
+                  data-edit-movie="${escapeHtml(movie.id)}"
+                  title="Editar filme"
+                  aria-label="Editar ${escapeHtml(movie.title)}"
+                  class="absolute top-2.5 right-2.5 w-8 h-8 rounded-full bg-black/55 hover:bg-black/80 border border-white/15 text-slate-200 hover:text-white flex items-center justify-center backdrop-blur-sm transition z-10"
+                >
+                  <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>
+                  </svg>
+                </button>
+
+                ${hasProgress ? `
+                  <div class="absolute inset-x-0 bottom-0 h-1 bg-white/15">
+                    <div class="h-full bg-sky-400" style="width:${pct.toFixed(1)}%"></div>
+                  </div>
+                ` : ""}
+              </div>
+
+              <div data-open-movie="${escapeHtml(movie.id)}" class="cursor-pointer p-3.5 flex-1 flex flex-col justify-between gap-1">
+                <h3 class="text-sm font-semibold text-white group-hover:text-sky-300 transition line-clamp-1">
+                  ${escapeHtml(movie.title)}
+                </h3>
+                <div class="flex items-center justify-between gap-2 text-xs text-slate-400">
+                  <span class="truncate">${escapeHtml(meta)}</span>
+                  ${hasProgress ? `<span class="text-sky-300/90 shrink-0">${formatTime(prog.currentTime)}</span>` : ""}
+                </div>
+              </div>
+            </article>
+          `;
+        }).join("");
+      }
+    }
+
+    // ==================== POBREFLIX (CARDS) ====================
+    function buildPobreflixCard(r, compact = false) {
+      const titulo = r.title || "Sem título";
+      const ano = r.year || "";
+      const poster = r.poster || "";
+      const url = r.url || "";
+
+      const posterHtml = poster
+        ? `<img src="${escapeHtml(poster)}" alt="${escapeHtml(titulo)}" class="w-full h-full object-cover" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
+           <div class="hidden w-full h-full poster-pobreflix flex-col justify-between ${compact ? 'p-3' : 'p-4'}">
+             <div class="flex items-center justify-between text-[10px] uppercase tracking-[0.2em] text-fuchsia-300/80 font-medium">
+               <span>Pobreflix</span><span>${escapeHtml(ano)}</span>
+             </div>
+             <div class="my-auto pt-2">
+               <p class="${compact ? 'text-xs' : 'text-base'} font-bold text-white line-clamp-2">${escapeHtml(titulo)}</p>
+             </div>
+             <div class="h-0.5 w-8 rounded-full bg-fuchsia-400/60"></div>
+           </div>`
+        : `<div class="w-full h-full poster-pobreflix flex flex-col justify-between ${compact ? 'p-3' : 'p-4'}">
+             <div class="flex items-center justify-between text-[10px] uppercase tracking-[0.2em] text-fuchsia-300/80 font-medium">
+               <span>Pobreflix</span><span>${escapeHtml(ano)}</span>
+             </div>
+             <div class="my-auto pt-2">
+               <p class="${compact ? 'text-xs' : 'text-base'} font-bold text-white line-clamp-2">${escapeHtml(titulo)}</p>
+             </div>
+             <div class="h-0.5 w-8 rounded-full bg-fuchsia-400/60"></div>
+           </div>`;
+
+      return `
+        <article class="card-hover rounded-2xl bg-[#10141c] border border-fuchsia-500/20 overflow-hidden flex flex-col group relative">
+          <div data-pobreflix-url="${escapeHtml(url)}" class="cursor-pointer aspect-[16/10] w-full relative overflow-hidden bg-black">
+            ${posterHtml}
+            <span class="absolute top-2 right-2 px-1.5 py-0.5 rounded-full bg-fuchsia-500/25 border border-fuchsia-400/40 text-[9px] font-semibold text-fuchsia-100 backdrop-blur-sm">
+              Pobreflix
+            </span>
+          </div>
+          <div data-pobreflix-url="${escapeHtml(url)}" class="cursor-pointer ${compact ? 'p-2.5' : 'p-3.5'} flex-1 flex flex-col justify-between gap-1">
+            <h3 class="${compact ? 'text-xs' : 'text-sm'} font-semibold text-white group-hover:text-fuchsia-300 transition line-clamp-2">
+              ${escapeHtml(titulo)}
+            </h3>
+            <p class="text-[10px] text-slate-400">${escapeHtml(ano)}</p>
+          </div>
+        </article>
+      `;
+    }
+
+    // ==================== DESTAQUE (catálogo automático) ====================
+    async function carregarCatalogoPobreflix() {
+      destaqueSection.classList.remove("hidden");
+      destaqueLoader.classList.remove("hidden");
+      try {
+        const resp = await fetch(`${POBREFLIX_API}/catalog`);
+        const data = await resp.json();
+        const results = data.results || [];
+        if (results.length === 0) {
+          destaqueSection.classList.add("hidden");
+          return;
+        }
+        destaqueList.innerHTML = results.map((r) => buildPobreflixCard(r, true)).join("");
+        destaqueCount.textContent = `${results.length} ${results.length === 1 ? "filme" : "filmes"}`;
+        destaqueSection.dataset.loaded = "1";
+        destaqueSection.classList.remove("hidden");
+      } catch (err) {
+        console.warn("Falha ao carregar destaque:", err);
+        destaqueSection.classList.add("hidden");
+      } finally {
+        destaqueLoader.classList.add("hidden");
+      }
+    }
+
+    // ==================== POBREFLIX (busca) ====================
+    function renderPobreflixResults(results) {
+      if (!results || !results.length) {
+        pobreflixSection.classList.add("hidden");
+        pobreflixList.innerHTML = "";
+        pobreflixCount.textContent = "";
+        return;
+      }
+      pobreflixSection.classList.remove("hidden");
+      pobreflixCount.textContent = `${results.length} ${results.length === 1 ? "resultado" : "resultados"}`;
+      pobreflixList.innerHTML = results.map((r) => buildPobreflixCard(r, false)).join("");
+    }
+
+    async function buscarNoPobreflix(termo) {
+      if (pobreflixAbortCtrl) {
+        pobreflixAbortCtrl.abort();
+        pobreflixAbortCtrl = null;
+      }
+      if (!termo || termo.trim().length < 3) {
+        renderPobreflixResults([]);
+        return;
+      }
+      pobreflixSection.classList.remove("hidden");
+      pobreflixLoader.classList.remove("hidden");
+      pobreflixCount.textContent = "";
+
+      const ctrl = new AbortController();
+      pobreflixAbortCtrl = ctrl;
+
+      try {
+        const resp = await fetch(
+          `${POBREFLIX_API}/search?q=${encodeURIComponent(termo)}`,
+          { signal: ctrl.signal }
+        );
+        if (!resp.ok) throw new Error("HTTP " + resp.status);
+        const data = await resp.json();
+        renderPobreflixResults(data.results || []);
+      } catch (err) {
+        if (err.name === "AbortError") return;
+        console.warn("Falha ao buscar no Pobreflix:", err);
+        pobreflixSection.classList.remove("hidden");
+        pobreflixCount.textContent = "";
+        pobreflixList.innerHTML = `
+          <div class="col-span-full p-4 rounded-2xl border border-amber-400/30 bg-amber-500/5 text-xs text-amber-200">
+            Não foi possível conectar ao backend. Verifique se <code class="px-1 rounded bg-black/40">pobreflix_backend.py</code> está rodando em <code class="px-1 rounded bg-black/40">${escapeHtml(POBREFLIX_API)}</code>.
+          </div>
+        `;
+      } finally {
+        pobreflixLoader.classList.add("hidden");
+      }
+    }
+
+    // ==================== PLAYER ====================
+    function getEffectiveMovieUrl(movie) {
+      return tempLocalObjectUrls[movie.id] || movie.videoUrl;
+    }
+
+    function openPlayer(movieId) {
+      const movie = movies.find((m) => m.id === movieId);
+      if (!movie) {
+        window.location.hash = "#/";
+        return;
+      }
+      activeSourcePageUrl = null;
+      activeMovieId = movie.id;
+      homeView.classList.add("hidden");
+      playerView.classList.remove("hidden");
+      window.scrollTo(0, 0);
+
+      playerTitle.textContent = movie.title;
+      playerMeta.textContent = [movie.category, movie.year].filter(Boolean).join(" • ");
+      document.title = `${movie.title} — AssisteAI`;
+
+      playerErrorBox.classList.add("hidden");
+      linkPanel.classList.add("hidden");
+      setPlayerStatus("Carregando vídeo...", "info");
+
+      const effectiveUrl = getEffectiveMovieUrl(movie);
+      if (isSignedUrlExpired(effectiveUrl)) {
+        playerErrorBox.textContent = "Atenção: o link assinado deste vídeo parece estar expirado. Se não carregar, clique em \"Trocar link\" para colar uma nova URL ou abrir um arquivo .mp4 local — seu progresso salvo será mantido.";
+        playerErrorBox.classList.remove("hidden");
+        linkPanel.classList.remove("hidden");
+      }
+
+      videoEl.src = effectiveUrl;
+      videoEl.load();
+    }
+
+    function abrirPlayerDireto(videoUrl, sourcePageUrl, titulo) {
+      activeSourcePageUrl = sourcePageUrl || null;
+      activeMovieId = "pobreflix-" + Date.now();
+
+      const slug = (sourcePageUrl || "").split("/").filter(Boolean).pop() || "Filme Pobreflix";
+      const fallbackTitle = slug
+        .split("-")
+        .filter((p) => !/^\d+$/.test(p))
+        .map((p) => p.charAt(0).toUpperCase() + p.slice(1))
+        .join(" ") || "Filme Pobreflix";
+      const title = titulo || fallbackTitle;
+
+      homeView.classList.add("hidden");
+      playerView.classList.remove("hidden");
+      window.scrollTo(0, 0);
+
+      playerTitle.textContent = title;
+      playerMeta.textContent = "Pobreflix (stream direto)";
+      document.title = `${title} — AssisteAI`;
+
+      playerErrorBox.classList.add("hidden");
+      linkPanel.classList.add("hidden");
+      setPlayerStatus("Carregando vídeo do Pobreflix...", "info");
+
+      videoEl.src = videoUrl;
+      videoEl.load();
+    }
+
+    async function abrirStreamPobreflix(pageUrl, titulo) {
+      if (!pageUrl) return;
+      activeSourcePageUrl = pageUrl;
+      activeMovieId = "pobreflix-" + Date.now();
+      homeView.classList.add("hidden");
+      playerView.classList.remove("hidden");
+      window.scrollTo(0, 0);
+
+      const slug = pageUrl.split("/").filter(Boolean).pop() || "Filme Pobreflix";
+      const fallbackTitle = slug
+        .split("-")
+        .filter((p) => !/^\d+$/.test(p))
+        .map((p) => p.charAt(0).toUpperCase() + p.slice(1))
+        .join(" ") || "Filme Pobreflix";
+      const title = titulo || fallbackTitle;
+
+      playerTitle.textContent = title;
+      playerMeta.textContent = "Pobreflix — capturando stream...";
+      document.title = `${title} — AssisteAI`;
+
+      playerErrorBox.classList.add("hidden");
+      linkPanel.classList.add("hidden");
+      setPlayerStatus("Capturando stream do Pobreflix (pode levar até 30s)...", "info");
+      videoEl.removeAttribute("src");
+      videoEl.load();
+
+      try {
+        const resp = await fetch(
+          `${POBREFLIX_API}/stream?url=${encodeURIComponent(pageUrl)}`
+        );
+        const data = await resp.json();
+        if (!resp.ok || data.error || !data.stream_url) {
+          throw new Error(data.error || "Stream não capturado");
+        }
+        playerMeta.textContent = "Pobreflix (stream direto)";
+        setPlayerStatus("Stream capturado • carregando...", "info");
+        videoEl.src = data.stream_url;
+        videoEl.load();
+      } catch (err) {
+        playerMeta.textContent = "Pobreflix";
+        playerErrorBox.textContent = "Falha ao capturar o stream: " + err.message +
+          ". Verifique se o backend está rodando e tente novamente.";
+        playerErrorBox.classList.remove("hidden");
+        setPlayerStatus("Erro ao capturar stream", "error");
+      }
+    }
+
+    function closePlayerToHome() {
+      if (activeMovieId && !activeMovieId.startsWith("pobreflix-")) {
+        saveCurrentProgress(true, true);
+      }
+      videoEl.pause();
+      videoEl.removeAttribute("src");
+      videoEl.load();
+      activeMovieId = null;
+      activeSourcePageUrl = null;
+
+      playerView.classList.add("hidden");
+      homeView.classList.remove("hidden");
+      document.title = "AssisteAI — Seu catálogo de filmes";
+      renderHome();
+    }
+
+    function saveCurrentProgress(force = false, immediateCloud = false) {
+      if (!activeMovieId) return;
+      if (activeMovieId.startsWith("pobreflix-")) return;
+      if (videoEl.readyState < 1) return;
+      const ct = videoEl.currentTime;
+      const dur = videoEl.duration;
+      if (!Number.isFinite(ct) || !Number.isFinite(dur) || dur <= 0) return;
+
+      const now = Date.now();
+      if (!force && now - lastLocalSaveAt < 2000) return;
+      lastLocalSaveAt = now;
+
+      const completed = ct / dur >= 0.98;
+      const data = {
+        currentTime: completed ? dur : ct,
+        duration: dur,
+        completed,
+        updatedAt: now
+      };
+
+      progressMap[activeMovieId] = data;
+      saveLocalProgress(activeMovieId, data);
+      persistProgressToServer(activeMovieId, data, immediateCloud);
+
+      setPlayerStatus(
+        completed
+          ? `Assistido • salvo às ${formatClockNow()}`
+          : `Salvo automaticamente às ${formatClockNow()}`,
+        "ok"
+      );
+    }
+
+    videoEl.addEventListener("loadedmetadata", () => {
+      if (!activeMovieId) return;
+      playerErrorBox.classList.add("hidden");
+
+      if (activeMovieId.startsWith("pobreflix-")) {
+        setPlayerStatus("Reproduzindo (Pobreflix) — sem salvamento de progresso", "info");
+        return;
+      }
+
+      const local = loadLocalProgress(activeMovieId);
+      const mem = progressMap[activeMovieId];
+      const saved = (local?.updatedAt || 0) >= (mem?.updatedAt || 0) ? local : mem;
+
+      const dur = videoEl.duration;
+      if (saved && !saved.completed && saved.currentTime > 1 && Number.isFinite(dur) && saved.currentTime < dur - 5) {
+        videoEl.currentTime = saved.currentTime;
+        setPlayerStatus(`Retomado em ${formatTime(saved.currentTime)}`, "info");
+      } else {
+        setPlayerStatus("Salvamento automático ativo", "ok");
+      }
+    });
+
+    videoEl.addEventListener("timeupdate", () => saveCurrentProgress(false, false));
+    videoEl.addEventListener("pause", () => saveCurrentProgress(true, true));
+    videoEl.addEventListener("seeked", () => saveCurrentProgress(true, false));
+
+    videoEl.addEventListener("ended", () => {
+      if (!activeMovieId || activeMovieId.startsWith("pobreflix-")) return;
+      delete progressMap[activeMovieId];
+      removeLocalProgress(activeMovieId);
+      if (cloudReady && db && authUser) {
+        deleteDoc(doc(progressColRef(), activeMovieId)).catch(() => {});
+      }
+      setPlayerStatus("Filme concluído • progresso limpo automaticamente", "ok");
+    });
+
+    videoEl.addEventListener("error", () => {
+      if (!activeMovieId) return;
+      playerErrorBox.textContent = "Não foi possível carregar este vídeo (o link assinado pode ter expirado ou há falha de conexão). Use o campo acima para colar um novo link ou abrir um arquivo local — seu progresso salvo será preservado.";
+      playerErrorBox.classList.remove("hidden");
+      linkPanel.classList.remove("hidden");
+      setPlayerStatus("Erro ao carregar o vídeo", "error");
+    });
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "hidden") saveCurrentProgress(true, true);
+    });
+    window.addEventListener("pagehide", () => saveCurrentProgress(true, true));
+    window.addEventListener("beforeunload", () => saveCurrentProgress(true, true));
+
+    backHomeBtn.addEventListener("click", () => {
+      window.location.hash = "#/";
+    });
+
+    restartBtn.addEventListener("click", () => {
+      if (!activeMovieId) return;
+      if (activeMovieId.startsWith("pobreflix-")) {
+        if (videoEl.readyState >= 1) videoEl.currentTime = 0;
+        setPlayerStatus("Recomeçando (Pobreflix)", "info");
+        return;
+      }
+      const dur = Number.isFinite(videoEl.duration) ? videoEl.duration : 0;
+      const resetData = { currentTime: 0, duration: dur, completed: false, updatedAt: Date.now() };
+      progressMap[activeMovieId] = resetData;
+      saveLocalProgress(activeMovieId, resetData);
+      persistProgressToServer(activeMovieId, resetData, true);
+      if (videoEl.readyState >= 1) videoEl.currentTime = 0;
+      setPlayerStatus("Progresso zerado • pronto para recomeçar", "info");
+    });
+
+    toggleLinkBtn.addEventListener("click", () => {
+      const open = !linkPanel.classList.toggle("hidden");
+      if (open) {
+        newLinkInput.value = "";
+        newLinkInput.focus();
+      }
+    });
+
+    applyNewLinkBtn.addEventListener("click", async () => {
+      if (!activeMovieId) return;
+      const url = newLinkInput.value.trim();
+      if (!url) return;
+
+      if (activeMovieId.startsWith("pobreflix-")) {
+        linkPanel.classList.add("hidden");
+        playerErrorBox.classList.add("hidden");
+        setPlayerStatus("Link atualizado", "info");
+        videoEl.src = url;
+        videoEl.load();
+        return;
+      }
+
+      const movie = movies.find((m) => m.id === activeMovieId);
+      if (!movie) return;
+
+      delete tempLocalObjectUrls[movie.id];
+      const updated = { ...movie, videoUrl: url, updatedAt: Date.now() };
+      movies = movies.map((m) => (m.id === movie.id ? updated : m));
+      saveLocalCatalog(movies);
+      await persistMovieToServer(updated);
+
+      linkPanel.classList.add("hidden");
+      playerErrorBox.classList.add("hidden");
+      setPlayerStatus("Link atualizado • mantendo progresso...", "info");
+      videoEl.src = url;
+      videoEl.load();
+    });
+
+    newLinkInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        applyNewLinkBtn.click();
+      }
+    });
+
+    playerLocalFile.addEventListener("change", () => {
+      if (!activeMovieId) return;
+      const file = playerLocalFile.files?.[0];
+      if (!file) return;
+      const objUrl = URL.createObjectURL(file);
+      tempLocalObjectUrls[activeMovieId] = objUrl;
+      linkPanel.classList.add("hidden");
+      playerErrorBox.classList.add("hidden");
+      setPlayerStatus(`Reproduzindo arquivo local: ${file.name}`, "info");
+      videoEl.src = objUrl;
+      videoEl.load();
+      playerLocalFile.value = "";
+    });
+
+    // ==================== MODAL ADICIONAR / EDITAR ====================
+    function resetDeleteConfirm() {
+      deleteInitBtn.classList.remove("hidden");
+      deleteConfirmGroup.classList.add("hidden");
+    }
+
+    function openAddModal() {
+      formMovieId.value = "";
+      modalTitle.textContent = "Adicionar filme";
+      formTitle.value = "";
+      formUrl.value = "";
+      formCover.value = "";
+      formCategory.value = "";
+      formYear.value = "";
+      formLocalNote.classList.add("hidden");
+      formError.classList.add("hidden");
+      deleteWrap.classList.add("hidden");
+      resetDeleteConfirm();
+      movieModal.classList.remove("hidden");
+      formTitle.focus();
+    }
+
+    function openEditModal(movieId) {
+      const movie = movies.find((m) => m.id === movieId);
+      if (!movie) return;
+      formMovieId.value = movie.id;
+      modalTitle.textContent = "Editar filme";
+      formTitle.value = movie.title || "";
+      formUrl.value = movie.videoUrl || "";
+      formCover.value = movie.coverUrl || "";
+      formCategory.value = movie.category || "";
+      formYear.value = movie.year || "";
+      formLocalNote.classList.add("hidden");
+      formError.classList.add("hidden");
+      deleteWrap.classList.remove("hidden");
+      resetDeleteConfirm();
+      movieModal.classList.remove("hidden");
+      formTitle.focus();
+    }
+
+    function closeModal() {
+      movieModal.classList.add("hidden");
+      formLocalFile.value = "";
+    }
+
+    openAddModalBtn.addEventListener("click", openAddModal);
+    closeModalBtn.addEventListener("click", closeModal);
+    cancelModalBtn.addEventListener("click", closeModal);
+    movieModal.addEventListener("click", (e) => {
+      if (e.target === movieModal) closeModal();
+    });
+
+    formLocalFile.addEventListener("change", () => {
+      const file = formLocalFile.files?.[0];
+      if (!file) return;
+      const objUrl = URL.createObjectURL(file);
+      formUrl.value = objUrl;
+      if (!formTitle.value.trim()) {
+        formTitle.value = file.name.replace(/\.(mp4|webm|mkv|mov)$/i, "");
+      }
+      formLocalNote.textContent = `Arquivo local selecionado: ${file.name} (válido nesta sessão)`;
+      formLocalNote.classList.remove("hidden");
+    });
+
+    movieForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      formError.classList.add("hidden");
+
+      const title = formTitle.value.trim();
+      const videoUrl = formUrl.value.trim();
+      if (!title || !videoUrl) {
+        formError.textContent = "Preencha pelo menos o título e o link do vídeo.";
+        formError.classList.remove("hidden");
+        return;
+      }
+
+      const existingId = formMovieId.value.trim();
+      const now = Date.now();
+      const isEdit = Boolean(existingId);
+      const id = isEdit ? existingId : `${slugify(title)}-${Math.random().toString(36).slice(2, 6)}`;
+      const existing = isEdit ? movies.find((m) => m.id === id) : null;
+
+      const movieObj = {
+        id,
+        title,
+        videoUrl,
+        coverUrl: formCover.value.trim(),
+        category: formCategory.value.trim(),
+        year: formYear.value.trim(),
+        createdAt: existing?.createdAt || now,
+        updatedAt: now
+      };
+
+      if (isEdit) {
+        movies = movies.map((m) => (m.id === id ? movieObj : m));
+      } else {
+        movies = [movieObj, ...movies];
+      }
+      saveLocalCatalog(movies);
+      renderHome();
+      closeModal();
+
+      if (!videoUrl.startsWith("blob:")) {
+        await persistMovieToServer(movieObj);
+      } else {
+        tempLocalObjectUrls[id] = videoUrl;
+      }
+    });
+
+    deleteInitBtn.addEventListener("click", () => {
+      deleteInitBtn.classList.add("hidden");
+      deleteConfirmGroup.classList.remove("hidden");
+    });
+    deleteCancelBtn.addEventListener("click", resetDeleteConfirm);
+    deleteConfirmBtn.addEventListener("click", async () => {
+      const id = formMovieId.value.trim();
+      if (!id) return;
+      movies = movies.filter((m) => m.id !== id);
+      delete progressMap[id];
+      saveLocalCatalog(movies);
+      removeLocalProgress(id);
+      renderHome();
+      closeModal();
+      await deleteMovieFromServer(id);
+    });
+
+    // ==================== DELEGAÇÃO DE CLIQUES ====================
+    document.addEventListener("click", async (e) => {
+      const pobreflixCard = e.target.closest("[data-pobreflix-url]");
+      if (pobreflixCard) {
+        e.preventDefault();
+        const pageUrl = pobreflixCard.getAttribute("data-pobreflix-url");
+        const parentCard = pobreflixCard.closest("article");
+        const titleEl = parentCard ? parentCard.querySelector("h3") : null;
+        const titulo = titleEl ? titleEl.textContent.trim() : null;
+        await abrirStreamPobreflix(pageUrl, titulo);
+        return;
+      }
+      const editBtn = e.target.closest("[data-edit-movie]");
+      if (editBtn) {
+        e.stopPropagation();
+        const id = editBtn.getAttribute("data-edit-movie");
+        openEditModal(id);
+        return;
+      }
+      const openCard = e.target.closest("[data-open-movie]");
+      if (openCard) {
+        const id = openCard.getAttribute("data-open-movie");
+        window.location.hash = `#/filme/${encodeURIComponent(id)}`;
+      }
+    });
+
+    // ==================== BUSCA (LOCAL + REMOTA) ====================
+    function onSearch(val) {
+      searchTerm = val;
+      if (searchInput.value !== val) searchInput.value = val;
+      if (searchInputMobile.value !== val) searchInputMobile.value = val;
+      renderHome();
+
+      clearTimeout(pobreflixDebounceTimer);
+      if (val.trim().length >= 3) {
+        pobreflixDebounceTimer = setTimeout(() => {
+          buscarNoPobreflix(val);
+        }, 450);
+      } else {
+        if (pobreflixAbortCtrl) pobreflixAbortCtrl.abort();
+        renderPobreflixResults([]);
+      }
+    }
+    searchInput.addEventListener("input", (e) => onSearch(e.target.value));
+    searchInputMobile.addEventListener("input", (e) => onSearch(e.target.value));
+
+    // ==================== ROTEAMENTO ====================
+    function handleRoute() {
+      const hash = window.location.hash || "#/";
+      const match = hash.match(/^#\/filme\/([^/?#]+)/);
+      if (match && match[1]) {
+        const id = decodeURIComponent(match[1]);
+        openPlayer(id);
+      } else {
+        closePlayerToHome();
+      }
+    }
+    window.addEventListener("hashchange", handleRoute);
+
+    // ==================== BOTÃO SUBIR AO TOPO ====================
+    const scrollTopBtn = document.getElementById("scrollTopBtn");
+    if (scrollTopBtn) {
+      const updateScrollTop = () => {
+        const show = window.scrollY > 240 && !homeView.classList.contains("hidden");
+        scrollTopBtn.classList.toggle("opacity-0", !show);
+        scrollTopBtn.classList.toggle("pointer-events-none", !show);
+      };
+      window.addEventListener("scroll", updateScrollTop, { passive: true });
+      scrollTopBtn.addEventListener("click", () => {
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      });
+    }
+
+    // ==================== PLAYER MINIMALISTA (ESTILO TV) ====================
+    (function initCustomPlayer() {
+      const shell = document.getElementById("playerShell");
+      const controls = document.getElementById("vpControls");
+      const progressWrap = document.getElementById("vpProgressWrap");
+      const progressBar = document.getElementById("vpProgressBar");
+      const bufferBar = document.getElementById("vpBufferBar");
+      const playBtn = document.getElementById("vpPlayBtn");
+      const iconPlay = document.getElementById("vpIconPlay");
+      const iconPause = document.getElementById("vpIconPause");
+      const backBtn = document.getElementById("vpBackBtn");
+      const fwdBtn = document.getElementById("vpFwdBtn");
+      const muteBtn = document.getElementById("vpMuteBtn");
+      const iconVol = document.getElementById("vpIconVol");
+      const iconMute = document.getElementById("vpIconMute");
+      const volRange = document.getElementById("vpVolRange");
+      const curTimeEl = document.getElementById("vpCurrentTime");
+      const durEl = document.getElementById("vpDuration");
+      const settingsBtn = document.getElementById("vpSettingsBtn");
+      const settingsMenu = document.getElementById("vpSettingsMenu");
+      const speedOptions = document.getElementById("vpSpeedOptions");
+      const fitBtn = document.getElementById("vpFitBtn");
+      const lockBtn = document.getElementById("vpLockBtn");
+      const unlockBtn = document.getElementById("vpUnlockBtn");
+      const fsBtn = document.getElementById("vpFsBtn");
+      const iconFsOpen = document.getElementById("vpIconFsOpen");
+      const iconFsClose = document.getElementById("vpIconFsClose");
+      const feedback = document.getElementById("vpFeedback");
+      const feedbackText = document.getElementById("vpFeedbackText");
+
+      if (!shell || !videoEl || !controls) return;
+
+      let hideTimer = null;
+      let feedbackTimer = null;
+      let isLocked = false;
+      let isDragging = false;
+      let fitCover = false;
+
+      function fmtClock(sec) {
+        if (!Number.isFinite(sec) || sec < 0) sec = 0;
+        const total = Math.floor(sec);
+        const h = Math.floor(total / 3600);
+        const m = Math.floor((total % 3600) / 60);
+        const s = total % 60;
+        if (h > 0) {
+          return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+        }
+        return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+      }
+
+      function showFeedback(text) {
+        if (!feedback || !feedbackText) return;
+        feedbackText.textContent = text;
+        feedback.classList.remove("opacity-0");
+        clearTimeout(feedbackTimer);
+        feedbackTimer = setTimeout(() => feedback.classList.add("opacity-0"), 700);
+      }
+
+      function showControls() {
+        if (isLocked) return;
+        controls.classList.remove("vp-controls-hidden");
+        clearTimeout(hideTimer);
+        if (!videoEl.paused) {
+          hideTimer = setTimeout(() => {
+            if (!settingsMenu.classList.contains("hidden")) return;
+            controls.classList.add("vp-controls-hidden");
+          }, 3500);
+        }
+      }
+
+      function updatePlayUI() {
+        const paused = videoEl.paused;
+        iconPlay.classList.toggle("hidden", !paused);
+        iconPause.classList.toggle("hidden", paused);
+        if (paused) {
+          clearTimeout(hideTimer);
+          if (!isLocked) controls.classList.remove("vp-controls-hidden");
+        } else {
+          showControls();
+        }
+      }
+
+      function updateVolUI() {
+        const muted = videoEl.muted || videoEl.volume === 0;
+        iconVol.classList.toggle("hidden", muted);
+        iconMute.classList.toggle("hidden", !muted);
+        volRange.value = videoEl.muted ? "0" : String(videoEl.volume);
+      }
+
+      function updateTimeUI() {
+        const dur = Number.isFinite(videoEl.duration) ? videoEl.duration : 0;
+        const cur = Number.isFinite(videoEl.currentTime) ? videoEl.currentTime : 0;
+        curTimeEl.textContent = fmtClock(cur);
+        durEl.textContent = fmtClock(dur);
+        const pct = dur > 0 ? Math.min(100, (cur / dur) * 100) : 0;
+        progressBar.style.width = `${pct}%`;
+        try {
+          if (videoEl.buffered && videoEl.buffered.length > 0 && dur > 0) {
+            const end = videoEl.buffered.end(videoEl.buffered.length - 1);
+            bufferBar.style.width = `${Math.min(100, (end / dur) * 100)}%`;
+          }
+        } catch {}
+      }
+
+      function seekFromClientX(clientX) {
+        const rect = progressWrap.getBoundingClientRect();
+        const ratio = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+        if (Number.isFinite(videoEl.duration) && videoEl.duration > 0) {
+          videoEl.currentTime = ratio * videoEl.duration;
+          updateTimeUI();
+        }
+      }
+
+      playBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (videoEl.paused) videoEl.play().catch(() => {});
+        else videoEl.pause();
+        showControls();
+      });
+
+      videoEl.addEventListener("click", () => {
+        if (isLocked) return;
+        settingsMenu.classList.add("hidden");
+        if (controls.classList.contains("vp-controls-hidden")) {
+          showControls();
+        } else {
+          if (videoEl.paused) videoEl.play().catch(() => {});
+          else videoEl.pause();
+        }
+      });
+
+      backBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        videoEl.currentTime = Math.max(0, (videoEl.currentTime || 0) - 10);
+        showFeedback("⏪ -10s");
+        showControls();
+      });
+
+      fwdBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const max = Number.isFinite(videoEl.duration) ? videoEl.duration : (videoEl.currentTime || 0) + 10;
+        videoEl.currentTime = Math.min(max, (videoEl.currentTime || 0) + 10);
+        showFeedback("⏩ +10s");
+        showControls();
+      });
+
+      muteBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        videoEl.muted = !videoEl.muted;
+        updateVolUI();
+        showControls();
+      });
+
+      volRange.addEventListener("input", () => {
+        const v = Number(volRange.value);
+        videoEl.volume = v;
+        videoEl.muted = v === 0;
+        updateVolUI();
+        showControls();
+      });
+
+      progressWrap.addEventListener("pointerdown", (e) => {
+        e.stopPropagation();
+        isDragging = true;
+        progressWrap.classList.add("dragging");
+        seekFromClientX(e.clientX);
+        progressWrap.setPointerCapture(e.pointerId);
+      });
+      progressWrap.addEventListener("pointermove", (e) => {
+        if (!isDragging) return;
+        seekFromClientX(e.clientX);
+      });
+      progressWrap.addEventListener("pointerup", () => {
+        isDragging = false;
+        progressWrap.classList.remove("dragging");
+        showControls();
+      });
+
+      settingsBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        settingsMenu.classList.toggle("hidden");
+        clearTimeout(hideTimer);
+      });
+
+      speedOptions.addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-speed]");
+        if (!btn) return;
+        const speed = Number(btn.getAttribute("data-speed")) || 1;
+        videoEl.playbackRate = speed;
+        speedOptions.querySelectorAll("[data-speed]").forEach((b) => {
+          const active = Number(b.getAttribute("data-speed")) === speed;
+          b.className = active
+            ? "px-2 py-1.5 rounded-lg bg-sky-500 text-[#06121a] font-semibold transition"
+            : "px-2 py-1.5 rounded-lg bg-white/5 hover:bg-white/15 text-slate-200 transition";
+        });
+        showFeedback(`${speed}x`);
+        settingsMenu.classList.add("hidden");
+      });
+
+      fitBtn.addEventListener("click", () => {
+        fitCover = !fitCover;
+        videoEl.classList.toggle("object-cover", fitCover);
+        fitBtn.textContent = fitCover ? "Ajuste: Preencher" : "Ajuste: Padrão";
+        settingsMenu.classList.add("hidden");
+      });
+
+      lockBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        isLocked = true;
+        settingsMenu.classList.add("hidden");
+        controls.classList.add("vp-controls-hidden");
+        unlockBtn.classList.remove("hidden");
+        showFeedback("🔒 Travado");
+      });
+
+      unlockBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        isLocked = false;
+        unlockBtn.classList.add("hidden");
+        showControls();
+        showFeedback("🔓 Destravado");
+      });
+
+      fsBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (document.fullscreenElement) {
+          document.exitFullscreen().catch(() => {});
+        } else if (shell.requestFullscreen) {
+          shell.requestFullscreen().catch(() => {});
+        } else if (videoEl.webkitEnterFullscreen) {
+          videoEl.webkitEnterFullscreen();
+        }
+      });
+
+      document.addEventListener("fullscreenchange", () => {
+        const fs = Boolean(document.fullscreenElement);
+        iconFsOpen.classList.toggle("hidden", fs);
+        iconFsClose.classList.toggle("hidden", !fs);
+      });
+
+      shell.addEventListener("mousemove", showControls);
+      shell.addEventListener("touchstart", showControls, { passive: true });
+      videoEl.addEventListener("play", updatePlayUI);
+      videoEl.addEventListener("pause", updatePlayUI);
+      videoEl.addEventListener("volumechange", updateVolUI);
+      videoEl.addEventListener("timeupdate", updateTimeUI);
+      videoEl.addEventListener("loadedmetadata", updateTimeUI);
+      videoEl.addEventListener("progress", updateTimeUI);
+
+      document.addEventListener("keydown", (e) => {
+        if (playerView.classList.contains("hidden")) return;
+        const tag = (e.target && e.target.tagName || "").toLowerCase();
+        if (tag === "input" || tag === "textarea") return;
+        if (isLocked && e.key !== "Escape") return;
+        if (e.key === " " || e.key === "k") {
+          e.preventDefault();
+          if (videoEl.paused) videoEl.play().catch(() => {});
+          else videoEl.pause();
+        } else if (e.key === "ArrowLeft") {
+          e.preventDefault();
+          videoEl.currentTime = Math.max(0, (videoEl.currentTime || 0) - 10);
+          showFeedback("⏪ -10s");
+          showControls();
+        } else if (e.key === "ArrowRight") {
+          e.preventDefault();
+          videoEl.currentTime = (videoEl.currentTime || 0) + 10;
+          showFeedback("⏩ +10s");
+          showControls();
+        } else if (e.key === "m" || e.key === "M") {
+          videoEl.muted = !videoEl.muted;
+          updateVolUI();
+        } else if (e.key === "f" || e.key === "F") {
+          fsBtn.click();
+        }
+      });
+
+      updatePlayUI();
+      updateVolUI();
+      updateTimeUI();
+    })();
+
+    // ==================== PAREAMENTO TV <-> CELULAR (QR CODE) ====================
+    const urlParams = new URLSearchParams(window.location.search);
+    const remoteSessionId = urlParams.get("remote");
+
+    function getOrCreateTvSessionId() {
+      let sid = "";
+      try { sid = sessionStorage.getItem("assisteai_tv_session") || ""; } catch {}
+      if (!sid) {
+        sid = "tv-" + Math.random().toString(36).slice(2, 10);
+        try { sessionStorage.setItem("assisteai_tv_session", sid); } catch {}
+      }
+      return sid;
+    }
+
+    function initTvReceiver() {
+      const tvSid = getOrCreateTvSessionId();
+      const qrCard = document.getElementById("tvQrCard");
+      const qrCanvas = document.getElementById("tvQrCanvas");
+      const qrHideBtn = document.getElementById("tvQrHideBtn");
+      const qrShowBtn = document.getElementById("tvQrShowBtn");
+      const badgeHome = document.getElementById("tvConnectedBadgeHome");
+      const textHome = document.getElementById("tvConnectedTextHome");
+      const disconnectHome = document.getElementById("tvDisconnectBtnHome");
+      const badgePlayer = document.getElementById("tvConnectedBadgePlayer");
+      const textPlayer = document.getElementById("tvConnectedTextPlayer");
+
+      let qrMinimized = false;
+      let isPaired = false;
+
+      if (qrCanvas && window.QRCode) {
+        const pairUrl = `${window.location.origin}/?remote=${encodeURIComponent(tvSid)}`;
+        qrCanvas.innerHTML = "";
+        new window.QRCode(qrCanvas, {
+          text: pairUrl,
+          width: 144,
+          height: 144,
+          colorDark: "#090b10",
+          colorLight: "#ffffff",
+        });
+      }
+
+      function applyPairUI(paired, name) {
+        isPaired = paired;
+        if (paired && name) {
+          const label = `Conectado Como ${name}`;
+          textHome.textContent = label;
+          textPlayer.textContent = label;
+          badgeHome.classList.remove("hidden");
+          badgeHome.classList.add("flex");
+          badgePlayer.classList.remove("hidden");
+          badgePlayer.classList.add("flex");
+          if (qrCard) { qrCard.classList.add("hidden"); qrCard.classList.remove("md:flex"); }
+          if (qrShowBtn) { qrShowBtn.classList.add("hidden"); qrShowBtn.classList.remove("flex"); }
+        } else {
+          badgeHome.classList.add("hidden");
+          badgeHome.classList.remove("flex");
+          badgePlayer.classList.add("hidden");
+          badgePlayer.classList.remove("flex");
+          if (qrMinimized) {
+            if (qrCard) { qrCard.classList.add("hidden"); qrCard.classList.remove("md:flex"); }
+            if (qrShowBtn) { qrShowBtn.classList.remove("hidden"); qrShowBtn.classList.add("flex"); }
+          } else {
+            if (qrCard) { qrCard.classList.remove("hidden"); qrCard.classList.add("md:flex"); }
+            if (qrShowBtn) { qrShowBtn.classList.add("hidden"); qrShowBtn.classList.remove("flex"); }
+          }
+        }
+      }
+
+      if (qrHideBtn) {
+        qrHideBtn.addEventListener("click", () => {
+          qrMinimized = true;
+          applyPairUI(isPaired, "");
+        });
+      }
+      if (qrShowBtn) {
+        qrShowBtn.addEventListener("click", () => {
+          qrMinimized = false;
+          applyPairUI(isPaired, "");
+        });
+      }
+      if (disconnectHome) {
+        disconnectHome.addEventListener("click", async () => {
+          try {
+            await fetch(`${POBREFLIX_API}/api/tv/unpair`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ session: tvSid }),
+            });
+          } catch {}
+          applyPairUI(false, "");
+        });
+      }
+
+      function handleTvCommand(cmd) {
+        const action = cmd && cmd.action;
+        const payload = (cmd && cmd.payload) || {};
+        if (action === "play_pobreflix" && payload.url) {
+          abrirStreamPobreflix(payload.url, payload.title || null);
+        } else if (action === "play_catalog" && payload.id) {
+          window.location.hash = `#/filme/${encodeURIComponent(payload.id)}`;
+        } else if (action === "toggle_play") {
+          if (videoEl.paused) videoEl.play().catch(() => {});
+          else videoEl.pause();
+        } else if (action === "seek") {
+          const delta = Number(payload.delta || 0);
+          videoEl.currentTime = Math.max(0, (videoEl.currentTime || 0) + delta);
+        } else if (action === "mute") {
+          videoEl.muted = !videoEl.muted;
+        } else if (action === "close") {
+          window.location.hash = "#/";
+          closePlayerToHome();
+        }
+      }
+
+      setInterval(async () => {
+        try {
+          const resp = await fetch(`${POBREFLIX_API}/api/tv/state?session=${encodeURIComponent(tvSid)}`);
+          if (!resp.ok) return;
+          const data = await resp.json();
+          applyPairUI(Boolean(data.paired), data.name || "");
+          if (Array.isArray(data.commands)) {
+            data.commands.forEach(handleTvCommand);
+          }
+        } catch {}
+      }, 1500);
+
+      setInterval(async () => {
+        if (!isPaired) return;
+        const isPlaying = !playerView.classList.contains("hidden");
+        try {
+          await fetch(`${POBREFLIX_API}/api/tv/status`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              session: tvSid,
+              player: {
+                isPlaying,
+                title: isPlaying ? playerTitle.textContent : "",
+                paused: videoEl.paused,
+                currentTime: Number(videoEl.currentTime || 0),
+                duration: Number(videoEl.duration || 0),
+                muted: Boolean(videoEl.muted),
+              },
+            }),
+          });
+        } catch {}
+      }, 2500);
+    }
+
+    function initPhoneRemote(sid) {
+      const remoteView = document.getElementById("remoteView");
+      const nameGate = document.getElementById("remoteNameGate");
+      const pairForm = document.getElementById("remotePairForm");
+      const nameInput = document.getElementById("remoteNameInput");
+      const pairError = document.getElementById("remotePairError");
+      const remoteMain = document.getElementById("remoteMain");
+      const headerName = document.getElementById("remoteHeaderName");
+      const disconnectBtn = document.getElementById("remoteDisconnectBtn");
+      const nowPlayingEl = document.getElementById("remoteNowPlaying");
+      const stateLabelEl = document.getElementById("remotePlayerStateLabel");
+      const searchInputRemote = document.getElementById("remoteSearchInput");
+      const searchSection = document.getElementById("remoteSearchSection");
+      const searchLoader = document.getElementById("remoteSearchLoader");
+      const searchList = document.getElementById("remoteSearchList");
+      const catalogList = document.getElementById("remoteCatalogList");
+      const toastEl = document.getElementById("remoteToast");
+
+      homeView.classList.add("hidden");
+      playerView.classList.add("hidden");
+      remoteView.classList.remove("hidden");
+
+      let savedName = "";
+      try { savedName = localStorage.getItem("assisteai_remote_name") || ""; } catch {}
+      if (savedName) nameInput.value = savedName;
+
+      let toastTimer = null;
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.remove("hidden");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toastEl.classList.add("hidden"), 2500);
+      }
+
+      async function sendCommand(action, payload = {}) {
+        try {
+          await fetch(`${POBREFLIX_API}/api/tv/command`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ session: sid, action, payload }),
+          });
+        } catch {
+          showToast("Erro de conexão com a TV");
+        }
+      }
+
+      function renderCards(container, items) {
+        if (!items || !items.length) {
+          container.innerHTML = '<p class="col-span-2 text-xs text-slate-500 text-center py-4">Nenhum filme encontrado.</p>';
+          return;
+        }
+        container.innerHTML = items.map((m) => `
+          <button type="button" data-send-url="${escapeHtml(m.url)}" data-send-title="${escapeHtml(m.title)}"
+            class="text-left rounded-xl overflow-hidden bg-[#10141c] border border-white/10 active:scale-[0.98] transition flex flex-col">
+            <div class="aspect-[2/3] w-full bg-slate-900 overflow-hidden relative">
+              ${m.poster ? `<img src="${escapeHtml(m.poster)}" alt="" loading="lazy" class="w-full h-full object-cover" />` : ""}
+              <div class="absolute inset-x-0 bottom-0 p-2 bg-gradient-to-t from-black/90 to-transparent">
+                <span class="inline-block px-2 py-0.5 rounded bg-sky-500 text-[#06121a] text-[10px] font-bold">Assistir na TV</span>
+              </div>
+            </div>
+            <div class="p-2">
+              <p class="text-xs font-medium text-white line-clamp-2">${escapeHtml(m.title)}</p>
+              ${m.year ? `<p class="text-[10px] text-slate-400 mt-0.5">${escapeHtml(m.year)}</p>` : ""}
+            </div>
+          </button>
+        `).join("");
+      }
+
+      async function loadRemoteCatalog() {
+        try {
+          const resp = await fetch(`${POBREFLIX_API}/catalog`);
+          const data = await resp.json();
+          renderCards(catalogList, data.results || []);
+        } catch {
+          catalogList.innerHTML = '<p class="col-span-2 text-xs text-slate-500 text-center py-4">Erro ao carregar catálogo.</p>';
+        }
+      }
+
+      pairForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const name = nameInput.value.trim();
+        if (!name) return;
+        pairError.classList.add("hidden");
+        try {
+          const resp = await fetch(`${POBREFLIX_API}/api/tv/pair`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ session: sid, name }),
+          });
+          if (!resp.ok) throw new Error("Falha ao conectar");
+          try { localStorage.setItem("assisteai_remote_name", name); } catch {}
+          headerName.textContent = `Conectado Como ${name}`;
+          nameGate.classList.add("hidden");
+          remoteMain.classList.remove("hidden");
+          loadRemoteCatalog();
+        } catch (err) {
+          pairError.textContent = "Não foi possível conectar à TV. Tente novamente.";
+          pairError.classList.remove("hidden");
+        }
+      });
+
+      disconnectBtn.addEventListener("click", async () => {
+        try {
+          await fetch(`${POBREFLIX_API}/api/tv/unpair`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ session: sid }),
+          });
+        } catch {}
+        remoteMain.classList.add("hidden");
+        nameGate.classList.remove("hidden");
+      });
+
+      remoteMain.addEventListener("click", async (e) => {
+        const movieBtn = e.target.closest("[data-send-url]");
+        if (movieBtn) {
+          const url = movieBtn.getAttribute("data-send-url");
+          const title = movieBtn.getAttribute("data-send-title");
+          showToast(`Enviando "${title}" para a TV...`);
+          await sendCommand("play_pobreflix", { url, title });
+          return;
+        }
+        const cmdBtn = e.target.closest("[data-tv-cmd]");
+        if (cmdBtn) {
+          const action = cmdBtn.getAttribute("data-tv-cmd");
+          const seek = cmdBtn.getAttribute("data-seek");
+          await sendCommand(action, seek ? { delta: Number(seek) } : {});
+          showToast("Comando enviado para a TV");
+        }
+      });
+
+      let remoteTimer = null;
+      searchInputRemote.addEventListener("input", () => {
+        const q = searchInputRemote.value.trim();
+        clearTimeout(remoteTimer);
+        if (q.length < 3) {
+          searchSection.classList.add("hidden");
+          return;
+        }
+        searchSection.classList.remove("hidden");
+        searchLoader.classList.remove("hidden");
+        remoteTimer = setTimeout(async () => {
+          try {
+            const resp = await fetch(`${POBREFLIX_API}/search?q=${encodeURIComponent(q)}`);
+            const data = await resp.json();
+            renderCards(searchList, data.results || []);
+          } catch {
+            searchList.innerHTML = '<p class="col-span-2 text-xs text-red-300 text-center py-4">Erro na busca.</p>';
+          } finally {
+            searchLoader.classList.add("hidden");
+          }
+        }, 450);
+      });
+
+      setInterval(async () => {
+        if (remoteMain.classList.contains("hidden")) return;
+        try {
+          const resp = await fetch(`${POBREFLIX_API}/api/tv/info?session=${encodeURIComponent(sid)}`);
+          if (!resp.ok) return;
+          const data = await resp.json();
+          const p = data.player || {};
+          if (p.isPlaying && p.title) {
+            nowPlayingEl.textContent = p.title;
+            stateLabelEl.textContent = p.paused ? "Pausado" : "Reproduzindo";
+          } else {
+            nowPlayingEl.textContent = "Nenhum vídeo em reprodução";
+            stateLabelEl.textContent = "Na Home da TV";
+          }
+        } catch {}
+      }, 2500);
+    }
+
+    // ==================== INICIALIZAÇÃO ====================
+    if (remoteSessionId) {
+      initPhoneRemote(remoteSessionId);
+    } else {
+      initTvReceiver();
+      initFirebase().then(() => {
+        if (window.location.hash.startsWith("#/filme/")) {
+          handleRoute();
+        }
+        carregarCatalogoPobreflix();
+      });
+    }
+  </script>
+</body>
+</html>
