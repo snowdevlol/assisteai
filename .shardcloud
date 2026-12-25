@@ -1,0 +1,5 @@
+DISPLAY_NAME=AssisteAI
+DESCRIPTION=Backend Flask + Playwright e frontend web do AssisteAI
+MAIN=pobreflix_backend.py
+MEMORY=1024
+VERSION=LATEST
